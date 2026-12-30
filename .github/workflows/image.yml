@@ -1,0 +1,157 @@
+# Builds the server's image and tries it on a Linux machine that GitHub lends for the run.
+#   By hand (Actions > Image > Run workflow): only that, nothing is published.
+#   For a release: `pnpm release` starts it with the draft's name. It then takes the draft's Android
+#   app along, and publishes the image under its version, which nobody is told about yet.
+#   When the release is published: `1`, which people's compose.yaml asks for, and `latest` move on to
+#   it. They never go back: a server that did couldn't open its database any more.
+# Only on GitHub's standard machines, which are free for a public repo.
+name: Image
+run-name: ${{ github.event_name == 'release' && format('Offer the image of {0}', github.event.release.tag_name) || inputs.release && format('Image for {0}', inputs.release) || 'Image, only a try' }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      release:
+        description: The draft release it's for, such as v1.6.0 (empty only builds and tries it)
+        type: string
+        default: ""
+  release:
+    types: [published]
+
+permissions: {}
+
+defaults:
+  run:
+    # By its name, it also stops when the first part of a pipe fails.
+    shell: bash
+
+env:
+  IMAGE: ghcr.io/${{ github.repository }}
+
+jobs:
+  # On its own, because only who may change a release can see a draft. Nothing from the repo runs here.
+  draft:
+    name: Get the Android app from the draft
+    if: github.event_name == 'workflow_dispatch' && inputs.release != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    outputs:
+      commit: ${{ steps.draft.outputs.commit }}
+    steps:
+      - id: draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE: ${{ inputs.release }}
+        run: |
+          gh release download "$RELEASE" --dir phone --pattern cairn.apk --pattern app.json
+          commit=$(gh release view "$RELEASE" --json targetCommitish --jq .targetCommitish)
+          [[ "$commit" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::The draft isn't for a commit: $commit"; exit 1; }
+          echo "commit=$commit" >> "$GITHUB_OUTPUT"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: phone
+          path: phone/
+          if-no-files-found: error
+          retention-days: 1
+
+  build:
+    name: Build it and try everything
+    needs: draft
+    if: github.event_name == 'workflow_dispatch' && !failure() && !cancelled()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+    env:
+      RELEASE: ${{ inputs.release }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.draft.outputs.commit || github.sha }}
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+
+      - name: Check the version
+        run: |
+          version=$(node -p 'require("./package.json").version')
+          if [ -n "$RELEASE" ] && [ "$RELEASE" != "v$version" ]; then
+            echo "::error::$RELEASE is for version $version"
+            exit 1
+          fi
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: inputs.release != ''
+        with:
+          name: phone
+          path: dist/phone
+
+      - name: Build the image
+        run: |
+          docker build --progress plain -t cairn -f deploy/docker/Dockerfile \
+            --label "org.opencontainers.image.version=$VERSION" \
+            --label "org.opencontainers.image.revision=$(git rev-parse HEAD)" .
+
+      - name: Find the one before
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          before=$(gh release list --json tagName,isLatest --jq '.[] | select(.isLatest) | .tagName')
+          if [ -z "$before" ]; then
+            echo "Nothing is released yet, so there's no update to try."
+          else
+            docker pull --quiet "$IMAGE:${before#v}"
+            echo "FROM=$IMAGE:${before#v}" >> "$GITHUB_ENV"
+          fi
+
+      - name: Try it
+        run: node deploy/docker/test.ts --image cairn ${FROM:+--from "$FROM"}
+
+      # With the one file that people get, and the commands in README.md.
+      - name: Start it the way README.md says
+        run: |
+          docker tag cairn "$IMAGE:1"
+          mkdir "$RUNNER_TEMP/cairn"
+          cp deploy/docker/compose.yaml "$RUNNER_TEMP/cairn/"
+          cd "$RUNNER_TEMP/cairn"
+          echo "CAIRN_ADDRESS=192.168.77.7" > .env
+          docker compose up -d --wait --wait-timeout 90 --pull never
+          docker exec cairn pair | grep -F 'http://192.168.77.7:4182/#'
+          docker compose down -v
+
+      - name: Publish it under its version
+        if: inputs.release != ''
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker tag cairn "$IMAGE:$VERSION"
+          docker push "$IMAGE:$VERSION"
+          docker logout ghcr.io
+
+  offer:
+    name: Offer it to everyone
+    if: github.event_name == 'release' && !github.event.release.prerelease
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      packages: write
+    steps:
+      - env:
+          RELEASE: ${{ github.event.release.tag_name }}
+          TOKEN: ${{ github.token }}
+        run: |
+          version=${RELEASE#v}
+          echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker buildx imagetools create -t "$IMAGE:${version%%.*}" -t "$IMAGE:latest" "$IMAGE:$version"
+          docker logout ghcr.io

@@ -1,0 +1,29 @@
+<!-- @dsCard group="Check-ins" height=330 subtitle="Desktop popup: standard and 02:00" -->
+<!doctype html><html><head><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap"><style>
+body{margin:0;background:var(--bg-sunken);color:var(--text);font-family:Inter,"Segoe UI",Roboto,system-ui,sans-serif;font-size:14px;line-height:20px}button{font:inherit;cursor:pointer}
+.wrap{padding:20px;display:flex;gap:20px;flex-wrap:wrap;align-items:flex-start}
+.pop{width:320px;box-sizing:border-box;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-xl);box-shadow:var(--shadow-popup);padding:18px;display:flex;flex-direction:column;gap:14px}
+.pop.night{background:var(--night-surface);border-color:var(--night-border)}
+.top{display:flex;justify-content:space-between;align-items:center;font-size:12px;line-height:16px;color:var(--text-muted)}
+.x{width:28px;height:28px;border:0;background:transparent;color:var(--text-muted);padding:0;display:flex;align-items:center;justify-content:center}
+.q{font-size:18px;line-height:24px;font-weight:600}
+.choice{height:44px;border-radius:10px;font-size:15px;font-weight:500;color:var(--text);border:1px solid var(--border-strong);background:var(--surface-raised)}
+.choice.main{background:var(--night);border-color:var(--night-border)}
+.col{display:flex;flex-direction:column;gap:8px}
+.body{font-size:13px;line-height:18px;color:var(--text-muted)}
+.acts{display:flex;gap:8px}
+.done{flex:1;height:40px;border-radius:10px;border:1px solid var(--accent-border);background:var(--accent-soft);color:var(--text);font-weight:500}
+.sec{flex:1;height:40px;border-radius:10px;border:1px solid var(--border-strong);background:transparent;color:var(--text-soft)}
+.quiet{height:40px;padding:0 12px;border:0;background:transparent;color:var(--text-muted)}
+</style></head><body><div class="wrap">
+<div class="pop night" role="dialog" aria-label="Late-night check-in">
+ <div class="top"><span>2:04 AM · game running 1h 40m</span><button class="x" aria-label="Close"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+ <div class="q">Do you actually want to be up?</div>
+ <div class="col"><button class="choice">Yes</button><button class="choice main">No</button></div>
+</div>
+<div class="pop" role="dialog" aria-label="Break reminder">
+ <div class="top"><span>Break</span></div>
+ <div class="col" style="gap:4px"><span class="q" style="font-size:16px;line-height:22px">Time to stand up</span><span class="body">55 min at the desk.</span></div>
+ <div class="acts"><button class="done">Done</button><button class="sec">Snooze 10m</button><button class="quiet">Skip</button></div>
+</div>
+</div></body></html>

@@ -1,0 +1,12 @@
+; The texts Tauri's include files show, in Cairn's words. The other ones are in installer.nsi.
+LangString appRunning ${LANG_ENGLISH} "{{product_name}} is still open. Close it, then try again."
+LangString appRunningOkKill ${LANG_ENGLISH} "{{product_name}} is open and will be closed."
+LangString failedToKillApp ${LANG_ENGLISH} "{{product_name}} is still open. Close it, then try again."
+LangString noPermissionToCloseApp ${LANG_ENGLISH} "{{product_name}} is still open. Close it, then try again."
+LangString installingWebview2 ${LANG_ENGLISH} "Installing Microsoft's WebView2..."
+LangString webview2Downloading ${LANG_ENGLISH} "Downloading Microsoft's WebView2..."
+LangString webview2DownloadSuccess ${LANG_ENGLISH} "WebView2 is downloaded."
+LangString webview2DownloadError ${LANG_ENGLISH} "WebView2 couldn't be downloaded: $Webview2DownloadResult"
+LangString webview2InstallSuccess ${LANG_ENGLISH} "WebView2 is installed."
+LangString webview2InstallError ${LANG_ENGLISH} "WebView2 couldn't be installed (code $Webview2InstallExitCode)."
+LangString webview2AbortError ${LANG_ENGLISH} "Cairn needs Microsoft's WebView2, and it couldn't be installed. Check the internet connection, then run the installer again."

@@ -1,0 +1,14 @@
+<!-- @dsCard group="Inputs" height=110 subtitle="Basics: open and ticked" -->
+<!doctype html><html><head><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap"><style>
+body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,"Segoe UI",Roboto,system-ui,sans-serif;font-size:14px;line-height:20px}button{font:inherit;cursor:pointer}
+.wrap{padding:20px;display:flex;gap:8px;flex-wrap:wrap}
+.chip{height:32px;padding:0 12px;border-radius:var(--radius-full);font-size:13px;border:1px solid var(--border-strong);background:transparent;color:var(--text-soft)}
+.chip.on{background:var(--accent-soft);border-color:var(--accent-border);color:var(--accent-strong)}
+.chip:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+</style></head><body><div class="wrap">
+<button class="chip on" aria-pressed="true">✓ Teeth (AM)</button>
+<button class="chip on" aria-pressed="true">✓ Meds</button>
+<button class="chip" aria-pressed="false">Shower</button>
+<button class="chip" aria-pressed="false">Outside</button>
+<button class="chip" aria-pressed="false">Real meal</button>
+</div></body></html>

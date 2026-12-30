@@ -1,0 +1,1 @@
+ALTER TABLE `journal_entries` ADD `key_points` text;

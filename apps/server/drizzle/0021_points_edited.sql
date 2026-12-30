@@ -1,0 +1,1 @@
+ALTER TABLE `journal_entries` ADD `points_edited` integer DEFAULT false NOT NULL;

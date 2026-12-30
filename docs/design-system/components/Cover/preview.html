@@ -1,0 +1,26 @@
+<!-- @dsCard height=288 -->
+<!doctype html><html><head><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap"><style>
+body{margin:0;background:var(--bg)}
+.cover{position:relative;width:960px;height:288px;overflow:hidden;background:var(--bg);font-family:Inter,"Segoe UI",system-ui,sans-serif}
+svg{position:absolute;left:0;top:0}
+.accent{fill:var(--accent)}.soft{fill:var(--accent-soft)}.event{fill:var(--event)}.night{fill:var(--night)}.raised{fill:var(--surface-raised)}.lantern{fill:var(--lantern)}.ground{fill:var(--bg)}.strong{fill:var(--accent-strong)}
+.text{position:absolute;left:48px;bottom:40px;max-width:440px}
+.name{font-size:120px;line-height:.92;font-weight:600;color:var(--text);letter-spacing:-0.02em}
+.tag{margin-top:12px;font-size:14px;line-height:20px;color:var(--text-muted)}
+</style></head><body><div class="cover">
+<svg width="960" height="288" viewBox="0 0 960 288" aria-hidden="true">
+<!-- blocks: accent 176x288 slab (bleeds right), accent-soft 240x144, lantern 120x104, event 104x80, night 104x16; radius-xl corners on interior blocks
+     arrangement: one tall slab with satellites, flush on a 24px step grid, everything right of x=480
+     pattern: literal motif (a cairn is a stack of stones) -> three stacked pills, radius-full, widths 160/112/72, stepping up the soft block, the top stone in lantern like the icon; chosen because the app icon is that stack
+     steps/radii: space-6 (24) grid, space-4 (16) gaps, radius-xl 14, radius-full on pills -->
+<rect class="accent" x="784" y="0" width="176" height="288"/>
+<rect class="soft" x="528" y="24" width="240" height="144" rx="14"/>
+<rect class="lantern" x="528" y="184" width="120" height="104" rx="14"/>
+<rect class="event" x="664" y="184" width="104" height="80" rx="14"/>
+<rect class="night" x="664" y="272" width="104" height="16"/>
+<rect class="accent" x="568" y="120" width="160" height="32" rx="16"/>
+<rect class="strong" x="592" y="80" width="112" height="28" rx="14"/>
+<rect class="lantern" x="612" y="44" width="72" height="24" rx="12"/>
+</svg>
+<div class="text"><div class="name">Cairn</div><div class="tag">Plans, check-ins and breaks, built to hold up on bad weeks.</div></div>
+</div></body></html>

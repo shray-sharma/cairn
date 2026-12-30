@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The circle that finishes a task, as in the app (ui/DayRows.kt). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="20dp"
+    android:height="20dp"
+    android:viewportWidth="20"
+    android:viewportHeight="20">
+    <path
+        android:pathData="M0.75,10a9.25,9.25 0 1,0 18.5,0a9.25,9.25 0 1,0 -18.5,0"
+        android:strokeWidth="1.5"
+        android:strokeColor="@color/cairn_border_control" />
+</vector>

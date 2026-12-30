@@ -1,0 +1,21 @@
+<!-- @dsCard group="Tasks" height=250 subtitle="Done, running, open (hover shows Start)" -->
+<!doctype html><html><head><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap"><style>
+body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,"Segoe UI",Roboto,system-ui,sans-serif;font-size:14px;line-height:20px}button{font:inherit;cursor:pointer}
+.wrap{padding:16px;max-width:380px;display:flex;flex-direction:column;gap:6px}
+.ol{font-size:11px;line-height:14px;font-weight:500;letter-spacing:.08em;text-transform:uppercase;color:var(--text-muted);margin-bottom:4px}
+.row{display:flex;gap:10px;align-items:flex-start;min-height:36px;padding:6px 8px;border-radius:var(--radius-md)}
+.row:hover{background:var(--surface)}
+.row input{accent-color:var(--accent);width:18px;height:18px;margin:2px 0 0}
+.t{flex:1;display:flex;flex-direction:column;gap:2px}
+.note{font-size:12px;line-height:16px;color:var(--text-muted)}
+.done .t{color:var(--text-subtle);text-decoration:line-through}
+.timer{font-size:12px;color:var(--accent-strong);font-variant-numeric:tabular-nums;padding-top:2px}
+.start{height:30px;padding:0 12px;border-radius:var(--radius-md);border:1px solid var(--border-strong);background:transparent;color:var(--text-soft);font-size:13px}
+.row.hoveronly .start{opacity:0}.row.hoveronly:hover .start,.row.hoveronly .start:focus-visible{opacity:1}
+</style></head><body><div class="wrap">
+<div class="ol">Today's picks</div>
+<label class="row done"><input type="checkbox" checked><span class="t">Email landlord about the leak</span></label>
+<div class="row"><input type="checkbox" aria-label="Done: Order bathroom primer"><span class="t">Order bathroom primer<span class="note">Mildew-resistant, about 1 gallon</span></span><span class="timer">7:42</span></div>
+<div class="row"><input type="checkbox" aria-label="Done: Book dentist cleaning"><span class="t">Book dentist cleaning</span><button class="start">Start</button></div>
+<div class="row hoveronly"><input type="checkbox" aria-label="Done: Renew car registration"><span class="t">Renew car registration</span><button class="start">Start</button></div>
+</div></body></html>

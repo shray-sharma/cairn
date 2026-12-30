@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Expanded check-in notification: the question, then the 5 faces. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical">
+
+    <TextView
+        android:id="@+id/title"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="8dp"
+        android:textAppearance="@android:style/TextAppearance.Material.Notification.Title" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="48dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+        <ImageButton
+            android:id="@+id/face1"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:background="?android:attr/selectableItemBackgroundBorderless"
+            android:contentDescription="Awful"
+            android:padding="4dp"
+            android:scaleType="fitCenter"
+            android:src="@drawable/face_1" />
+        <ImageButton
+            android:id="@+id/face2"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:background="?android:attr/selectableItemBackgroundBorderless"
+            android:contentDescription="Bad"
+            android:padding="4dp"
+            android:scaleType="fitCenter"
+            android:src="@drawable/face_2" />
+        <ImageButton
+            android:id="@+id/face3"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:background="?android:attr/selectableItemBackgroundBorderless"
+            android:contentDescription="Meh"
+            android:padding="4dp"
+            android:scaleType="fitCenter"
+            android:src="@drawable/face_3" />
+        <ImageButton
+            android:id="@+id/face4"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:background="?android:attr/selectableItemBackgroundBorderless"
+            android:contentDescription="Good"
+            android:padding="4dp"
+            android:scaleType="fitCenter"
+            android:src="@drawable/face_4" />
+        <ImageButton
+            android:id="@+id/face5"
+            android:layout_width="0dp"
+            android:layout_height="match_parent"
+            android:layout_weight="1"
+            android:background="?android:attr/selectableItemBackgroundBorderless"
+            android:contentDescription="Great"
+            android:padding="4dp"
+            android:scaleType="fitCenter"
+            android:src="@drawable/face_5" />
+    </LinearLayout>
+</LinearLayout>

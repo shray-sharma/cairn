@@ -1,0 +1,15 @@
+packages:
+  - packages/*
+  - apps/*
+
+# Exact versions on add; refuse to install on an unsupported Node.
+saveExact: true
+engineStrict: true
+
+# Install scripts: only these may run (true); esbuild (via drizzle-kit) works without its own.
+allowBuilds:
+  better-sqlite3: true
+  esbuild: false
+
+# Don't install versions published in the last 3 days (minutes).
+minimumReleaseAge: 4320

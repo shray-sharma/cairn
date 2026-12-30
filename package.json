@@ -1,0 +1,37 @@
+{
+  "name": "cairn",
+  "version": "1.6.0",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "type": "module",
+  "scripts": {
+    "check": "pnpm fmt:check && pnpm tokens:check && pnpm lint && pnpm typecheck && pnpm test && pnpm --filter @cairn/web ui && pnpm --filter @cairn/shared openapi:check && pnpm --filter @cairn/server db:check && pnpm check:rust",
+    "fmt": "oxfmt",
+    "fmt:check": "oxfmt --check",
+    "lint": "oxlint --type-aware --deny-warnings",
+    "typecheck": "pnpm -r --no-bail typecheck && tsc -p scripts && tsc -p deploy/installer",
+    "test": "vitest run",
+    "tokens": "node scripts/design-tokens.ts",
+    "tokens:check": "node scripts/design-tokens.ts --check",
+    "hooks:install": "git config core.hooksPath .githooks",
+    "check:rust": "cargo fmt --check --manifest-path apps/desktop/src-tauri/Cargo.toml && cargo clippy --manifest-path apps/desktop/src-tauri/Cargo.toml --all-targets -- -D warnings",
+    "deploy:server": "pwsh -NoProfile -File deploy/windows/deploy.ps1",
+    "installer": "node deploy/installer/build.ts",
+    "installer:key": "node deploy/installer/key.ts",
+    "installer:update-key": "node deploy/installer/update-key.ts",
+    "installer:try": "node deploy/installer/try.ts",
+    "release": "node deploy/installer/release.ts"
+  },
+  "devDependencies": {
+    "@types/node": "24.19.4",
+    "oxfmt": "0.81.0",
+    "oxlint": "1.96.0",
+    "oxlint-tsgolint": "7.0.2009",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2"
+  },
+  "engines": {
+    "node": ">=24.24.0 <25"
+  },
+  "packageManager": "pnpm@12.29.0"
+}

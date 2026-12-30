@@ -1,0 +1,6 @@
+#!/bin/sh
+# Quick checks before each commit. Enable with: pnpm hooks:install
+set -e
+pnpm fmt:check
+pnpm lint
+pnpm typecheck

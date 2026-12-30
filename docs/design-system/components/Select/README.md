@@ -1,0 +1,11 @@
+# Select
+
+A choice from a short list (when the day ends, Later hides it for, the break interval). Never the native select list: the system draws it and it can't take Cairn's styling.
+
+- **Field:** like TextInput (`surface-raised`, 1 px `border-control`, `radius-sm`, 36 px) with the current label and a Lucide chevron-down in `text-muted` at the right. Hover or open brightens the border to `text-muted`.
+- **List:** the IconMenu popover (`surface-raised`, `border-strong`, `radius-md`, `shadow-popup`), at least as wide as the field, up to 280 px tall then scrolling. Options are 32 px rows in `secondary` type; the current one has an `accent` check.
+- **Phone, on a page** (`Dropdown.kt`, History's range and measure): the field is 36 dp in a 48 dp touch area, `secondary` at weight 500 with a `border-control` outline and no fill. The list opens under it in `surface-raised` with a `border-strong` outline and `radius-sm`: 48 dp rows in `body` type, the current one `accent-strong` with a check.
+- **Phone, in a sheet** (`EventFields.kt`, an event's calendar): the list fills the sheet in place of its contents, like the day and time pickers. A title with an X, then 48 dp rows in `body` type; the current one is `accent-strong` with a check. A tap picks it and returns.
+- Opens under the field, or above it when there's no room. Arrow keys open it and move, Enter picks, Esc or a click outside closes (Esc never closes the window behind it). Focus starts on the current option.
+- **SearchSelect** is for a list too long to look through (the time zones). The field shows the current choice; a click selects its text and opens the list at that choice, and typing leaves the options that have every word typed. An option is its label with a quieter detail in `text-muted` ("Chicago", "Central Time"). Those starting with what's typed come first. Leaving the field or Esc keeps the choice.
+- **PickField on the phone** (`Dropdown.kt`): the same field as Dropdown's, for a choice that needs more room than a list: a check-in's time opens the time wheels in a sheet, and the time zone opens a page of its own, a search field over 56 dp rows in a panel. The current one, `accent-strong` with a check, and the phone's own come first until something is typed.

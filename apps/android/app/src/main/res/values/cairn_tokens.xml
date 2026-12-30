@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Generated from docs/design-system/tokens.json by scripts/design-tokens.ts. Do not edit. -->
+<resources>
+    <color name="cairn_bg">#15171a</color>
+    <color name="cairn_bg_sunken">#0f1113</color>
+    <color name="cairn_surface">#1a1d20</color>
+    <color name="cairn_surface_raised">#212428</color>
+    <color name="cairn_border">#2a2e33</color>
+    <color name="cairn_border_strong">#33383e</color>
+    <color name="cairn_border_control">#6d757e</color>
+    <color name="cairn_divider">#25292d</color>
+    <color name="cairn_text">#e8eaed</color>
+    <color name="cairn_text_muted">#9aa3ad</color>
+    <color name="cairn_text_subtle">#81898f</color>
+    <color name="cairn_text_soft">#c9ced4</color>
+    <color name="cairn_accent">#6cc4b4</color>
+    <color name="cairn_accent_strong">#9fdccf</color>
+    <color name="cairn_accent_soft">#223d38</color>
+    <color name="cairn_accent_border">#2f5a52</color>
+    <color name="cairn_on_accent">#0f1113</color>
+    <color name="cairn_event">#22324a</color>
+    <color name="cairn_event_text">#9cc3f5</color>
+    <color name="cairn_lantern">#d9485a</color>
+    <color name="cairn_night">#2d1a24</color>
+    <color name="cairn_night_border">#7a3a4f</color>
+    <color name="cairn_night_surface">#1c1719</color>
+    <color name="cairn_attention">#e3b48a</color>
+    <color name="cairn_danger">#e0a3a3</color>
+    <color name="cairn_cat_games">#a99ad8</color>
+    <color name="cairn_cat_youtube">#e3b48a</color>
+    <color name="cairn_cat_reddit">#d9485a</color>
+    <color name="cairn_cat_twitch">#8fb4ef</color>
+    <color name="cairn_cat_social">#86bd8a</color>
+    <color name="cairn_cat_video">#c48bb4</color>
+    <color name="cairn_cat_other">#5f666e</color>
+    <color name="cairn_mood_1">#f07f3c</color>
+    <color name="cairn_mood_2">#ecc56d</color>
+    <color name="cairn_mood_3">#959ea8</color>
+    <color name="cairn_mood_4">#7fb3f0</color>
+    <color name="cairn_mood_5">#3b8ef2</color>
+</resources>

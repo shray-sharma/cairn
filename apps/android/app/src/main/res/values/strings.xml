@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_today">Picks, the backlog and basics, with a quick add</string>
+    <string name="widget_upcoming">Events for the next two weeks</string>
+</resources>

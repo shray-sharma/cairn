@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Faces on a light notification shade: Android's own primary text grey, not a Cairn token
+         (Cairn has no light theme; the shade is the system's). -->
+    <color name="face">#3C4043</color>
+</resources>

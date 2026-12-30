@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Faces on a dark notification shade: the text token. -->
+    <color name="face">@color/cairn_text</color>
+</resources>

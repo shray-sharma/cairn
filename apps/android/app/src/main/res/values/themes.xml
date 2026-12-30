@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Window colors before Compose draws, so there's no grey flash on launch. -->
+    <style name="Theme.Cairn" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/cairn_bg</item>
+        <item name="android:colorBackground">@color/cairn_bg</item>
+        <item name="android:colorAccent">@color/cairn_accent</item>
+    </style>
+
+    <!-- The sheets the widgets open. A sheet slides in by itself, over the home screen. -->
+    <style name="Theme.Cairn.Sheet">
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowContentOverlay">@null</item>
+        <item name="android:windowAnimationStyle">@null</item>
+    </style>
+</resources>

@@ -1,0 +1,112 @@
+# Builds the installer and tries it on a Windows PC that GitHub lends for the run: install, use,
+# back up, connect a phone, repair, break, uninstall. Only by hand: Actions > Installer > Run.
+name: Installer
+
+on:
+  workflow_dispatch:
+    inputs:
+      edition:
+        description: Edition
+        type: choice
+        options: [Cairn Test, Cairn]
+        default: Cairn Test
+      folder:
+        description: Install in this folder, such as D:\Cairn (empty is Program Files)
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  install:
+    # Windows Server 2025 is build 26100; the installer needs 22000. Not windows-latest, which moves.
+    runs-on: windows-2025
+    timeout-minutes: 90
+    defaults:
+      run:
+        shell: pwsh
+    env:
+      EDITION: ${{ inputs.edition }}
+      FOLDER: ${{ inputs.folder }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+
+      - name: Get the programs that go into the installer
+        env:
+          WINSW: https://github.com/winsw/winsw/releases/download/v2.12.0/WinSW-x64.exe
+          RESTIC: https://github.com/restic/restic/releases/download/v0.20.0/restic_0.20.0_windows_amd64.zip
+        run: |
+          $programs = Join-Path $env:RUNNER_TEMP 'programs'
+          $null = New-Item -ItemType Directory $programs
+          Invoke-WebRequest $env:WINSW -OutFile "$programs\winsw.exe"
+          Invoke-WebRequest $env:RESTIC -OutFile "$env:RUNNER_TEMP\restic.zip"
+          Expand-Archive "$env:RUNNER_TEMP\restic.zip" "$env:RUNNER_TEMP\restic"
+          Move-Item "$env:RUNNER_TEMP\restic\restic_0.20.0_windows_amd64.exe" "$programs\restic.exe"
+
+          # The build checks them again, but here nothing of them has run yet.
+          $pack = Get-Content deploy/installer/pack.ts -Raw
+          $files = [ordered]@{
+            NODE = (Get-Command node).Source
+            WINSW = "$programs\winsw.exe"
+            RESTIC = "$programs\restic.exe"
+          }
+          foreach ($name in $files.Keys) {
+            if ($pack -notmatch "${name}_SHA256\s*=\s*`"([0-9a-f]{64})`"") {
+              throw "pack.ts has no ${name}_SHA256"
+            }
+            $wanted = $Matches[1]
+            $found = (Get-FileHash $files[$name] -Algorithm SHA256).Hash
+            if ($found -ne $wanted) { throw "$name isn't the version in pack.ts: $found" }
+            "$name is the version in pack.ts"
+          }
+          $programs >> $env:GITHUB_PATH
+
+      - name: Install the packages
+        run: |
+          $pnpm = (Get-Content package.json -Raw | ConvertFrom-Json).packageManager
+          npm install --global $pnpm
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          pnpm install --frozen-lockfile
+
+      - name: Build the installer
+        run: |
+          # Gradle's plugin for Android needs 17 or newer; the runner's default could change
+          $env:JAVA_HOME = $env:JAVA_HOME_21_X64
+          if ($env:EDITION -eq 'Cairn') {
+            # The key that signs the real Android app never leaves the owner's PC
+            pnpm installer --no-phone
+          } else {
+            pnpm installer --test
+          }
+
+      - name: Install it and try everything
+        run: |
+          $made = @(Get-ChildItem dist/installer -Filter *.exe)
+          if ($made.Count -ne 1) { throw "There are $($made.Count) installers, not 1" }
+          ./deploy/installer/test-install.ps1 -Installer $made[0].FullName -Edition $env:EDITION `
+            -Folder $env:FOLDER -Cleanup -LogsTo "$env:RUNNER_TEMP\logs"
+
+      # Only the logs that the test copied, never the data folder: that one has keys in it.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: logs
+          path: ${{ runner.temp }}/logs/
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: installer
+          path: dist/installer/*.exe
+          if-no-files-found: ignore
+          retention-days: 7

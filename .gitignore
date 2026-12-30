@@ -1,0 +1,50 @@
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Dependencies and build output
+node_modules/
+dist/
+build/
+.vite/
+coverage/
+
+# Playwright output (screenshots under ui-tests/__screenshots__ are committed)
+test-results/
+playwright-report/
+
+# Tauri / Rust
+apps/desktop/src-tauri/target/
+target/
+
+# Android / Gradle
+apps/android/.gradle/
+apps/android/build/
+apps/android/app/build/
+apps/android/local.properties
+apps/android/captures/
+*.apk
+*.aab
+*.keystore
+*.jks
+*.p12
+
+# Local data (never commit user data). Anchored: apps/android has a source folder named data.
+/data/
+apps/server/data/
+*.db
+*.db-wal
+*.db-shm
+
+# Editors and OS
+.idea/
+.vscode/*
+!.vscode/extensions.json
+*.log
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Tauri generated schemas
+apps/desktop/src-tauri/gen/

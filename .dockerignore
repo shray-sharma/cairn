@@ -1,0 +1,20 @@
+# What the server's image is built from (deploy/docker/Dockerfile), and nothing else
+*
+!LICENSE
+!licenses
+!package.json
+!pnpm-lock.yaml
+!pnpm-workspace.yaml
+!tsconfig.base.json
+!packages/shared
+!apps/server
+!apps/web/package.json
+!deploy/docker
+!deploy/installer/pack.ts
+!deploy/installer/licenses.ts
+!apps/android/licenses
+!docs/design-system/tokens.json
+!dist/phone
+**/node_modules
+**/*.test.ts
+**/.env*

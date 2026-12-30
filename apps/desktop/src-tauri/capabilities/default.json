@@ -1,0 +1,17 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "The main window, the check-in popup, the capture window, the journal window, the Glance window and the tray panel. App commands are allowed by default; plugins are used from Rust only.",
+  "windows": [
+    "main",
+    "popup",
+    "capture",
+    "journal",
+    "glance",
+    "tray"
+  ],
+  "permissions": [
+    "core:default",
+    "core:window:allow-start-dragging"
+  ]
+}

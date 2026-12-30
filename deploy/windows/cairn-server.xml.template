@@ -1,0 +1,41 @@
+<!--
+  WinSW 2.12 config for the Cairn server. install.ps1 fills in the __PLACEHOLDERS__
+  and writes the result next to cairn-server.exe in %ProgramData%\cairn\service.
+-->
+<service>
+  <id>cairn-server</id>
+  <name>Cairn server</name>
+  <description>Cairn API server on 127.0.0.1:__PORT__ (reached through tailscale serve), and on the home network on port __HOME_PORT__.</description>
+
+  <executable>__NODE__</executable>
+  <arguments>--env-file-if-exists="__ROOT__\.env" "__ROOT__\app\apps\server\src\main.ts"</arguments>
+  <workingdirectory>__ROOT__\app\apps\server</workingdirectory>
+  <env name="CAIRN_DATA_DIR" value="__ROOT__\data" />
+  <env name="CAIRN_PORT" value="__PORT__" />
+  <!-- Encrypted, for paired phones. Windows Firewall blocks it until home-network-setup.ps1. -->
+  <env name="CAIRN_HOME_PORT" value="__HOME_PORT__" />
+  <!-- Backups. RESTIC_PASSWORD comes from __ROOT__\.env. -->
+  <env name="CAIRN_RESTIC_BIN" value="__RESTIC__" />
+  <env name="RESTIC_REPOSITORY" value="__BACKUP_REPO__" />
+  <!-- Voice and key points (Get-VoiceEnv in common.ps1); left out when they aren't installed. -->
+  __VOICE_ENV__
+
+  <!-- Starts at boot, before login. Below-normal priority so it never competes with games. -->
+  <startmode>Automatic</startmode>
+  <priority>BelowNormal</priority>
+
+  <!-- Restart on crash; give up after 3 failures within an hour so a broken build doesn't spin. -->
+  <onfailure action="restart" delay="10 sec" />
+  <onfailure action="restart" delay="30 sec" />
+  <onfailure action="restart" delay="60 sec" />
+  <resetfailure>1 hour</resetfailure>
+
+  <!-- WinSW sends Ctrl+C; the server closes the database and exits. -->
+  <stoptimeout>10 sec</stoptimeout>
+
+  <logpath>__ROOT__\service\logs</logpath>
+  <log mode="roll-by-size">
+    <sizeThreshold>10240</sizeThreshold>
+    <keepFiles>8</keepFiles>
+  </log>
+</service>

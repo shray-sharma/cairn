@@ -1,0 +1,42 @@
+# Cairn's server. Put this file in a folder of its own, with a file named .env next to it that says
+# where this machine is on your home network:
+#   CAIRN_ADDRESS=192.168.1.50
+# Then start it, and make a link to connect your first device:
+#   docker compose up -d
+#   docker exec cairn pair
+# To update it:
+#   docker compose up -d --pull always
+name: cairn
+
+services:
+  cairn:
+    # The newest 1.x. For one that stays as it is, CAIRN_VERSION=1.6.0 in .env
+    image: ghcr.io/shray-sharma/cairn:${CAIRN_VERSION:-1}
+    container_name: cairn
+    hostname: cairn
+    restart: unless-stopped
+    init: true
+    security_opt:
+      - no-new-privileges:true
+    environment:
+      CAIRN_ADDRESS: ${CAIRN_ADDRESS:?Put this machine's address on your home network in .env}
+      # The name that your devices show
+      CAIRN_NAME: ${CAIRN_NAME:-Home server}
+      # What the backup folder is called in the app
+      CAIRN_BACKUP_NAME: ${CAIRN_BACKUPS:-./backups}
+    ports:
+      # The home network. Always encrypted, except for the page that a phone gets the app from. Only
+      # IPv4: over IPv6, Docker can hide where a connection comes from, and Cairn refuses the ones
+      # that aren't from your home network
+      - "0.0.0.0:4182:4182"
+      # Only this machine itself: for "tailscale serve" or your own proxy
+      - "127.0.0.1:4180:4180"
+    volumes:
+      # Your entries. A folder on a Linux drive works too: CAIRN_DATA=./data in .env
+      - ${CAIRN_DATA:-cairn-data}:/data
+      # Encrypted backups, once you've turned them on. Best on another drive
+      - ${CAIRN_BACKUPS:-./backups}:/backups
+
+volumes:
+  cairn-data:
+    name: cairn-data

@@ -1,0 +1,1 @@
+ALTER TABLE `basics` ADD `deactivated_at` text;

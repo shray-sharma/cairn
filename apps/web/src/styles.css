@@ -1,0 +1,5176 @@
+/* Colors, sizes and type come from tokens.css, generated from docs/design-system/tokens.json. */
+:root {
+  color-scheme: dark;
+  font: var(--font-body);
+  color: var(--text);
+  background: var(--bg);
+}
+
+* {
+  box-sizing: border-box;
+  /* Slim, quiet scrollbars with no arrow buttons everywhere (Chromium/WebView2). */
+  scrollbar-width: thin;
+  scrollbar-color: var(--border-strong) transparent;
+}
+
+body {
+  margin: 0;
+}
+
+/* ---- Motion (docs/design-system/motion.md); the pieces live in motion.tsx ---- */
+
+/* Reduce motion: every token-timed transition becomes instant, and nothing loops. */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --duration-fast: 0ms;
+    --duration-base: 0ms;
+    --duration-slow: 0ms;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+  }
+}
+
+/* Pattern 2, appear: a fade with a 4 px rise. */
+.appear {
+  animation: appear var(--duration-base) var(--ease-out) both;
+}
+
+@keyframes appear {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}
+
+/* Heights can run to and from auto (Chromium 129+, which WebView2 always is). */
+:root {
+  interpolate-size: allow-keywords;
+}
+
+/* Pattern 4, open and close (Collapse): height between 0 and its natural size. Clipped only while
+   it moves, so focus rings and popovers inside aren't cut off once it's open. */
+.collapse {
+  height: 0;
+  opacity: 0;
+  overflow: clip;
+  transition:
+    height var(--duration-slow) var(--ease-out),
+    opacity var(--duration-fast) var(--ease-in);
+}
+
+.collapse.is-open {
+  height: auto;
+  opacity: 1;
+  transition:
+    height var(--duration-slow) var(--ease-out),
+    opacity var(--duration-base) var(--ease-out);
+}
+
+.collapse.is-open.is-settled {
+  overflow: visible;
+}
+
+/* Pattern 3, leave (useLeaving): a row fades, then closes the gap so the rows below slide up. */
+.leaves {
+  transition:
+    height var(--duration-slow) var(--ease-in),
+    opacity var(--duration-fast) var(--ease-in),
+    padding-block var(--duration-slow) var(--ease-in),
+    margin-block var(--duration-slow) var(--ease-in),
+    border-width var(--duration-slow) var(--ease-in);
+}
+
+.leaves.is-leaving {
+  height: 0;
+  opacity: 0;
+  padding-block: 0;
+  margin-block: 0;
+  border-width: 0;
+  overflow: clip;
+  pointer-events: none;
+}
+
+.app {
+  max-width: 420px;
+  margin: 0 auto;
+  padding: var(--space-6) var(--space-5);
+}
+
+h1 {
+  font: var(--font-title);
+  margin: 0 0 var(--space-4);
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+}
+
+.card p {
+  margin: 0;
+}
+
+/* Element resets only: every control's look comes from its component class (ui.tsx). */
+button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: default;
+}
+
+input:focus-visible,
+select:focus-visible,
+button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+/* ---- Button (components/Button) ---- */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  font-weight: 500;
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+  padding: 0 var(--space-4);
+  transition: background-color var(--duration-fast) var(--ease-standard);
+}
+
+.btn-md {
+  min-height: var(--size-control);
+}
+
+.btn-sm {
+  min-height: var(--size-control-sm);
+  padding: 0 var(--space-3);
+  font: var(--font-secondary);
+  font-weight: 500;
+}
+
+.btn-touch {
+  min-height: var(--size-touch);
+}
+
+.btn-primary {
+  font-weight: 600;
+  color: var(--on-accent);
+  background: var(--accent);
+}
+
+.btn-secondary {
+  color: var(--text);
+  background: var(--surface-raised);
+  border-color: var(--border-strong);
+}
+
+.btn-secondary[aria-pressed="true"] {
+  background: var(--accent-soft);
+  border-color: var(--accent-border);
+  color: var(--accent-strong);
+}
+
+.btn-quiet {
+  color: var(--text-muted);
+  padding: 0 var(--space-2);
+}
+
+.btn-quiet:hover:not(:disabled) {
+  color: var(--text);
+}
+
+.btn-back {
+  gap: var(--space-1);
+  padding-left: var(--space-1);
+  /* The chevron lines up with the content edge below. */
+  margin-left: calc(-1 * var(--space-1));
+}
+
+.btn-back .icon {
+  width: 16px;
+  height: 16px;
+}
+
+.btn-quiet[aria-pressed="true"] {
+  color: var(--text);
+  font-weight: 600;
+}
+
+.btn-night {
+  color: var(--text);
+  background: var(--night);
+  border-color: var(--night-border);
+}
+
+.btn:disabled,
+.icon-btn:disabled {
+  opacity: 0.5;
+}
+
+/* A faded accent fill reads as almost enabled: disabled primaries go neutral instead. */
+.btn-primary:disabled {
+  opacity: 1;
+  color: var(--text-subtle);
+  background: var(--surface-raised);
+}
+
+/* A shortcut's keys (Shortcuts.tsx): both of its texts in one place, so its width stays. */
+.btn.shortcut-field {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  min-width: 148px;
+}
+
+.shortcut-field > span {
+  grid-area: 1 / 1;
+}
+
+.shortcut-field > .is-hidden {
+  visibility: hidden;
+}
+
+.btn.shortcut-field.is-recording {
+  border-color: var(--accent);
+}
+
+/* ---- IconButton ---- */
+
+.icon-btn {
+  display: inline-grid;
+  place-items: center;
+  min-width: var(--size-control-sm);
+  min-height: var(--size-control-sm);
+  color: var(--text-muted);
+  border-radius: var(--radius-sm);
+}
+
+.icon-btn:hover:not(:disabled) {
+  color: var(--text);
+  background: var(--surface-raised);
+}
+
+/* A starred task's star, always shown before its title. */
+/* Read by screen readers only. */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.icon {
+  width: var(--size-icon);
+  height: var(--size-icon);
+}
+
+/* ---- TextInput, Field, Checkbox ---- */
+
+.text-input {
+  font: inherit;
+  min-height: var(--size-control);
+  min-width: 0;
+  color: var(--text);
+  background: var(--surface-raised);
+  border: 1px solid var(--border-control);
+  border-radius: var(--radius-sm);
+  padding: var(--space-2) var(--space-3);
+}
+
+/* Fields show focus with a brighter neutral border, not the accent ring: the caret is there too,
+   and a teal ring on every field being typed in is loud. */
+.text-input:focus,
+.text-input:focus-visible {
+  outline: none;
+  border-color: var(--text-muted);
+}
+
+.text-input-bare {
+  background: transparent;
+  border-color: transparent;
+  padding-inline: var(--space-2);
+}
+
+.text-input-bare:hover {
+  border-color: var(--border);
+}
+
+.text-input-bare:focus {
+  background: var(--surface-raised);
+  border-color: var(--border-control);
+  outline: none;
+}
+
+/* Compact, for a field in a popover (capture's times). */
+.text-input-chip {
+  font: var(--font-secondary);
+  min-height: 28px;
+  padding: 0 var(--space-2);
+  color-scheme: dark;
+}
+
+.text-input-touch {
+  font: var(--font-item);
+  font-weight: 400;
+  min-height: var(--size-touch);
+}
+
+/* ---- IconMenu: a choice shown as its icon, with a small menu ---- */
+
+.icon-menu {
+  display: inline-flex;
+}
+
+.icon-menu-button {
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  color: var(--text-muted);
+  border-radius: var(--radius-sm);
+}
+
+.icon-menu-button:hover,
+.icon-menu-button[aria-expanded="true"] {
+  color: var(--text);
+  background: var(--surface-raised);
+}
+
+.icon-menu-button .icon {
+  width: 18px;
+  height: 18px;
+}
+
+/* Popovers in the top layer, placed by usePopover; invisible until placed. */
+.menu:not([data-placed]) {
+  visibility: hidden;
+}
+
+/* Motion pattern 2: popovers appear once placed. */
+.menu[data-placed] {
+  animation: appear var(--duration-base) var(--ease-out);
+}
+
+/* A popover in the top layer, placed by IconMenu. */
+.menu {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  min-width: 148px;
+  padding: var(--space-1);
+  color: var(--text);
+  background: var(--surface-raised);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-popup);
+}
+
+.menu-option {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  min-height: var(--size-control-sm);
+  padding: 0 var(--space-2);
+  font: var(--font-secondary);
+  color: var(--text-soft);
+  text-align: left;
+  border-radius: var(--radius-sm);
+}
+
+.menu-option .icon {
+  color: var(--text-muted);
+}
+
+.menu-option:hover,
+.menu-option:focus-visible {
+  color: var(--text);
+  background: var(--border);
+  outline: none;
+}
+
+.menu-option-label {
+  flex: 1;
+}
+
+.menu-option[aria-selected="true"] {
+  color: var(--text);
+}
+
+.menu-option[aria-selected="true"] > .icon:last-child {
+  color: var(--accent);
+}
+
+/* The right-click menu in text fields (chrome.ts): the shortcut at the right, quieter. */
+.context-menu .menu-option:disabled {
+  color: var(--text-subtle);
+  background: none;
+}
+
+.menu-option-keys {
+  font: var(--font-caption);
+  color: var(--text-subtle);
+}
+
+/* ---- Toast (ui.tsx): a result that left the screen, with one way back ---- */
+
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: var(--space-6);
+  translate: -50% 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--size-control);
+  padding: 0 var(--space-1) 0 var(--space-4);
+  font: var(--font-secondary);
+  color: var(--text);
+  background: var(--surface-raised);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  transition: opacity var(--duration-fast) var(--ease-in);
+}
+
+/* As wide as its words, up to the window: centered from the left, it would stop at half of it. */
+.toast {
+  width: max-content;
+  max-width: calc(100vw - 2 * var(--space-4));
+}
+
+/* It stays until it's closed. The icon says it too, not only the color. */
+.toast.is-problem {
+  padding-block: var(--space-1);
+  border-color: var(--attention);
+}
+
+.toast.is-problem > svg {
+  flex: none;
+  color: var(--attention);
+}
+
+/* ---- Notice: something is wrong right now ---- */
+
+.notice {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-4);
+  font: var(--font-secondary);
+  color: var(--bg);
+  background: var(--attention);
+  border-radius: var(--radius-md);
+}
+
+.notice > svg {
+  flex: none;
+}
+
+.notice-detail {
+  display: block;
+}
+
+/* In Glance it's part of the header, above what scrolls. */
+.glance > .notice {
+  flex: none;
+  border-radius: 0;
+}
+
+/* It stays in view while the page scrolls. */
+.plan > .notice {
+  position: sticky;
+  top: var(--space-2);
+  z-index: 5;
+  width: fit-content;
+}
+
+.toast:not(:has(button)) {
+  padding-right: var(--space-4);
+}
+
+.toast.is-leaving {
+  opacity: 0;
+}
+
+/* ---- Tip: hover hints for data-tip (chrome.ts), never the system tooltip ---- */
+
+.tip {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  max-width: 240px;
+  padding: var(--space-1) var(--space-2);
+  font: var(--font-caption);
+  color: var(--text);
+  background: var(--surface-raised);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-popup);
+  pointer-events: none;
+}
+
+.tip:popover-open {
+  animation: appear var(--duration-fast) var(--ease-out);
+}
+
+/* ---- DatePicker and TimeFields (pickers.tsx), in a .menu popover ---- */
+
+.menu.picker {
+  min-width: 0;
+  padding: var(--space-3);
+}
+
+.date-picker {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  width: calc(7 * 32px);
+}
+
+/* Quick picks: two columns of quiet buttons, text at the left like the days below. */
+.date-quick {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2px;
+  padding-bottom: var(--space-2);
+  border-bottom: 1px solid var(--border);
+}
+
+.date-quick .btn {
+  justify-content: flex-start;
+  min-height: 28px;
+  color: var(--text-soft);
+}
+
+.date-quick .btn:hover {
+  background: var(--border);
+}
+
+.date-month {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.date-month-title {
+  flex: 1;
+  padding-left: var(--space-1);
+  font: var(--font-secondary);
+  font-weight: 600;
+}
+
+.date-nav {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  font-size: 18px;
+  color: var(--text-muted);
+  border-radius: var(--radius-sm);
+}
+
+.date-nav:hover {
+  color: var(--text);
+  background: var(--border);
+}
+
+.date-hint {
+  margin: 0;
+  padding-left: var(--space-1);
+  font: var(--font-caption);
+  color: var(--text-muted);
+}
+
+.date-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 32px);
+  grid-auto-rows: 30px;
+}
+
+.date-weekday {
+  display: grid;
+  place-items: center;
+  font: var(--font-caption);
+  color: var(--text-subtle);
+}
+
+.date-day {
+  font: var(--font-secondary);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-soft);
+  border-radius: var(--radius-sm);
+}
+
+.date-day:hover {
+  color: var(--text);
+  background: var(--border);
+}
+
+.date-day.is-outside {
+  color: var(--text-subtle);
+}
+
+.date-day.is-today {
+  color: var(--text);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.date-day.is-between {
+  border-radius: 0;
+  background: var(--accent-soft);
+}
+
+.date-day[aria-pressed="true"] {
+  color: var(--accent-strong);
+  background: var(--accent-soft);
+  box-shadow: inset 0 0 0 1px var(--accent-border);
+}
+
+.time-fields {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.time-fields .btn {
+  margin-left: calc(-1 * var(--space-2));
+}
+
+/* ---- ValueButton: a value as text that edits itself ---- */
+
+.value-btn {
+  font: var(--font-secondary);
+  color: var(--text-soft);
+  padding: 2px var(--space-1);
+  margin: 0 calc(-1 * var(--space-1));
+  border-radius: var(--radius-sm);
+}
+
+.value-btn:hover {
+  color: var(--text);
+  background: var(--surface-raised);
+}
+
+.value-btn.is-muted {
+  color: var(--text-subtle);
+}
+
+.value-btn.is-muted:hover {
+  color: var(--text-muted);
+}
+
+.value-btn.is-unsure {
+  color: var(--attention);
+}
+
+/* ---- AddRow: type a title, Enter to add (as on a phone) ---- */
+
+.add-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--size-control);
+  color: var(--text-muted);
+  cursor: text;
+}
+
+.add-row .icon {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  transition: color var(--duration-fast) var(--ease-standard);
+}
+
+.add-row:hover .icon,
+.add-row:focus-within .icon {
+  color: var(--text-soft);
+}
+
+.add-row-input {
+  flex: 1;
+  min-width: 0;
+  font: var(--font-item);
+  color: var(--text);
+  background: none;
+  border: 0;
+  padding: var(--space-2) 0;
+}
+
+.add-row-input::placeholder {
+  color: var(--text-muted);
+}
+
+.add-row-input:focus,
+.add-row-input:focus-visible {
+  outline: none;
+}
+
+.add-row-input:disabled {
+  cursor: default;
+}
+
+.text-area {
+  resize: none;
+  line-height: 1.5;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.check {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.checkbox {
+  accent-color: var(--accent);
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  flex: none;
+}
+
+.checkbox-round {
+  appearance: none;
+  display: grid;
+  place-content: center;
+  border: 1.5px solid var(--border-control);
+  border-radius: var(--radius-full);
+  background: transparent;
+  cursor: pointer;
+  transition:
+    background-color var(--duration-fast) var(--ease-standard),
+    border-color var(--duration-fast) var(--ease-standard);
+}
+
+.checkbox-round:hover {
+  border-color: var(--accent-border);
+}
+
+.checkbox-round:checked {
+  background: var(--accent-soft);
+  border-color: var(--accent-border);
+}
+
+.checkbox-round:checked::before {
+  content: "";
+  width: 10px;
+  height: 10px;
+  background: var(--accent-strong);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+}
+
+.checkbox-round:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* Buttons at the right: on a line of their own, or after the text beside them (design-system
+   Button). */
+.row-end {
+  justify-content: flex-end;
+  margin-left: auto;
+}
+
+.grow {
+  flex: 1;
+}
+
+.plain-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.stack,
+.stack-sm,
+.stack-xs {
+  display: flex;
+  flex-direction: column;
+}
+
+.stack {
+  gap: var(--space-2);
+}
+
+.stack-sm {
+  gap: var(--space-2);
+}
+
+.stack-xs {
+  gap: var(--space-1);
+}
+
+.ok {
+  color: var(--accent);
+}
+
+.error {
+  color: var(--danger);
+  margin: 0;
+}
+
+.attention {
+  color: var(--attention);
+}
+
+/* What's wrong, and at the right the button that opens where it's fixed (SettingsLink.tsx). */
+.message-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.message-line .btn {
+  flex: none;
+}
+
+/* ---- Shared ---- */
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin-top: var(--space-6);
+}
+
+.overline {
+  font: var(--font-overline);
+  letter-spacing: var(--tracking-overline);
+  text-transform: uppercase;
+  color: var(--text-muted);
+  margin: 0;
+}
+
+.hint,
+.field-label {
+  font: var(--font-secondary);
+  color: var(--text-muted);
+  margin: 0;
+}
+
+/* ---- Select: a field that opens Cairn's menu (never the native list) ---- */
+
+.select-button {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: var(--size-control);
+  color: var(--text);
+  text-align: left;
+  background: var(--surface-raised);
+  border: 1px solid var(--border-control);
+  border-radius: var(--radius-sm);
+}
+
+.select-button:hover:not(:disabled),
+.select-button[aria-expanded="true"] {
+  border-color: var(--text-muted);
+}
+
+.select-value {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.select-button:disabled,
+.time-input .text-input:disabled {
+  opacity: 0.5;
+}
+
+.select-menu {
+  max-height: 280px;
+  overflow-y: auto;
+}
+
+/* Lucide chevron-down, drawn in a token color through a mask. */
+.select {
+  position: relative;
+  display: block;
+}
+
+.select::after {
+  content: "";
+  position: absolute;
+  right: var(--space-3);
+  top: 50%;
+  width: var(--size-icon);
+  height: var(--size-icon);
+  translate: 0 -50%;
+  background: var(--text-muted);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+  pointer-events: none;
+}
+
+/* As wide whichever options are left, and at least as its field (usePopover sets that). */
+.search-menu {
+  width: 320px;
+  cursor: default;
+}
+
+.search-menu .menu-option-label {
+  flex: 1 0 auto;
+}
+
+.menu-option-detail {
+  overflow: hidden;
+  color: var(--text-muted);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.menu-empty {
+  font: var(--font-secondary);
+  color: var(--text-muted);
+  margin: 0;
+  padding: var(--space-2);
+}
+
+/* ---- TimeInput: typed, or picked from a list in 15-minute steps ---- */
+
+.time-input {
+  display: block;
+}
+
+.time-input .text-input {
+  width: 100%;
+}
+
+.time-input-chip {
+  display: inline-block;
+  width: 88px;
+}
+
+/* As narrow as a time, with Select's chevron. */
+.time-input-select {
+  flex: none;
+  width: 112px;
+}
+
+.time-input-select .text-input {
+  padding-right: calc(var(--space-3) + var(--size-icon) + var(--space-1));
+  font: var(--font-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.time-menu {
+  max-height: 224px;
+  overflow-y: auto;
+  min-width: 120px;
+  cursor: default;
+}
+
+.menu-option.active {
+  color: var(--text);
+  background: var(--border);
+}
+
+/* ---- Mood faces (components/MoodPicker) ---- */
+
+/* A filled circle: gray, or in its mood's color once that's picked or recorded (data-mood). Orange
+   (Awful) to blue (Great) through gray, never red or green. */
+.face,
+.mood-face,
+.chart-face {
+  --face: var(--border-strong);
+  color: var(--text);
+}
+
+.face-circle {
+  fill: var(--face);
+  stroke: none;
+  transition: fill var(--duration-fast) var(--ease-standard);
+}
+
+[data-mood] {
+  color: var(--on-accent);
+}
+
+[data-mood="1"] {
+  --face: var(--mood-1);
+}
+
+[data-mood="2"] {
+  --face: var(--mood-2);
+}
+
+[data-mood="3"] {
+  --face: var(--mood-3);
+}
+
+[data-mood="4"] {
+  --face: var(--mood-4);
+}
+
+[data-mood="5"] {
+  --face: var(--mood-5);
+}
+
+.faces {
+  display: flex;
+  justify-content: space-between;
+}
+
+.face {
+  padding: 0;
+  background: none;
+  border: 0;
+  border-radius: var(--radius-full);
+}
+
+.faces-popup .face {
+  width: var(--size-face-popup);
+  height: var(--size-face-popup);
+}
+
+.faces-window .face {
+  width: var(--size-face);
+  height: var(--size-face);
+}
+
+.face svg,
+.mood-face svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.face:not([data-mood]):hover {
+  --face: color-mix(in srgb, var(--border-strong) 85%, var(--text));
+}
+
+/* ---- Chips (components/Chip) ---- */
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+button.chip {
+  font: var(--font-secondary);
+  min-height: var(--size-control-sm);
+  padding: 0 var(--space-3);
+  color: var(--text-soft);
+  background: transparent;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-full);
+}
+
+button.chip-add {
+  font: var(--font-body);
+  padding: 0 14px;
+  min-height: var(--size-touch);
+}
+
+button.chip:hover {
+  background: var(--surface-raised);
+}
+
+button.chip[aria-pressed="true"] {
+  color: var(--accent-strong);
+  background: var(--accent-soft);
+  border-color: var(--accent-border);
+}
+
+/* ---- Check-in card (popup and main window) ---- */
+
+.checkin {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.checkin .context {
+  font: var(--font-caption);
+  color: var(--text-muted);
+  margin: 0;
+}
+
+.checkin .title {
+  font: var(--font-title);
+  margin: 0;
+}
+
+.checkin .links {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+/* News about Cairn itself (SPEC 4.16): a newer version, over every main page. */
+.update-line {
+  display: flex;
+  gap: var(--space-2);
+  align-items: center;
+  margin: 0 0 var(--space-4);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+
+.update-line-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.update-line p {
+  margin: 0;
+}
+
+/* Server self-checks (SPEC §6): quiet lines in the attention color, never a red banner. */
+.alerts {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0 0 var(--space-4);
+  padding: 0;
+  list-style: none;
+}
+
+.alerts li {
+  display: flex;
+  gap: var(--space-2);
+  align-items: baseline;
+  font: var(--font-secondary);
+  color: var(--attention);
+}
+
+.alerts li::before {
+  content: "";
+  flex: none;
+  width: 6px;
+  height: 6px;
+  border-radius: var(--radius-full);
+  background: var(--attention);
+  transform: translateY(-1px);
+}
+
+.alert-text {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Lines stay as close with a button as without: it overflows its line's height. */
+.alerts .btn {
+  flex: none;
+  margin-block: calc((1lh - var(--size-control-sm)) / 2);
+  /* It has no box: its words line up with the edge. */
+  margin-right: calc(-1 * var(--space-2) - 1px);
+}
+
+/* Across a wide window a button would be far from its words: the longest line sets the width. */
+.content > .alerts {
+  width: fit-content;
+}
+
+.checkin .alerts {
+  margin: 0;
+}
+
+.day-start-line {
+  margin: 0;
+}
+
+/* ---- The day-start popup (SPEC 4.9d) ---- */
+
+.day-start {
+  gap: var(--space-4);
+}
+
+.day-start-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
+.day-start-head .icon-btn {
+  margin: calc(-1 * var(--space-2)) calc(-1 * var(--space-2)) 0 0;
+}
+
+.day-start-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.day-start-events {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+/* An event on one line: what, then when. */
+.day-start-event {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  background: var(--event);
+  border-radius: var(--radius-md);
+}
+
+.day-start-event.current {
+  outline: 1px solid var(--event-text);
+}
+
+.day-start-event .event-timing {
+  flex: none;
+}
+
+/* The rows' circles line up with the titles; the fill on hover reaches past them. */
+.day-start .task-row {
+  margin-inline: calc(-1 * var(--space-2));
+  padding-inline: var(--space-2);
+}
+
+.day-start .task-row:hover {
+  background: var(--surface-raised);
+}
+
+.day-start .task-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Picking is what the popup is for, so its button doesn't wait for the mouse. */
+.day-start-backlog .task-tools {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* Last week: a column a day, faces first, then the basics. */
+.week-review-table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+}
+
+.week-review-table :is(th, td) {
+  width: 30px;
+  height: 28px;
+  padding: 0;
+  text-align: center;
+  vertical-align: middle;
+}
+
+.week-review-table thead th {
+  height: auto;
+  padding-bottom: var(--space-1);
+  font: var(--font-caption);
+  color: var(--text-muted);
+}
+
+.week-review-table tr > :first-child {
+  width: auto;
+  padding-right: var(--space-2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: var(--font-secondary);
+  text-align: left;
+}
+
+.week-review-table .mood-face,
+.week-review-dot {
+  display: block;
+  margin-inline: auto;
+}
+
+.week-review-none {
+  color: var(--text-subtle);
+}
+
+.week-review-dot {
+  width: 12px;
+  height: 12px;
+  border: 1.5px solid var(--border-strong);
+  border-radius: var(--radius-full);
+}
+
+.week-review-dot.is-done {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.week-review-games {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.week-review-games li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: var(--space-3);
+}
+
+.week-review-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.week-review-time {
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.week-review-points {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding-left: var(--space-5);
+  text-wrap: pretty;
+}
+
+.week-review-points > li::marker {
+  color: var(--text-subtle);
+}
+
+/* The check-in note (SPEC 4.9a): text, then the mic or the recording bar, and Keep recording. */
+.voice-note {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.voice-note-tools {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 32px;
+}
+
+.voice-meter {
+  flex: 1;
+  height: 6px;
+  border-radius: var(--radius-full);
+  background: var(--bg-sunken);
+  overflow: hidden;
+}
+
+.voice-meter > span {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  transform-origin: left;
+  transition: transform 80ms linear;
+}
+
+.voice-time,
+.voice-status {
+  font: var(--font-caption);
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* No sound is coming in. In the journal window it's in the meter's place, two lines at most. */
+.voice-silent {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font: var(--font-secondary);
+  color: var(--attention);
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+
+.voice-keep {
+  margin-left: auto;
+}
+
+.checkin .choices {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.checkin .choices > .btn {
+  flex: 1;
+}
+
+/* A card title with an X beside it (the break's Skip). Negative margins keep the icon's hit area
+   without pushing the title down. */
+.checkin-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+/* A toggle that's on (Keep on top): the accent, like a pressed segmented button. */
+.icon-btn[aria-pressed="true"] {
+  color: var(--accent-strong);
+  background: var(--accent-soft);
+}
+
+.checkin-head .icon-btn {
+  margin: calc(-1 * var(--space-2)) calc(-1 * var(--space-2)) calc(-1 * var(--space-2)) 0;
+}
+
+/* ---- Popup window (components/Popup) ---- */
+
+body.popup {
+  background: var(--surface);
+  overflow: hidden;
+  user-select: none;
+}
+
+/* Taller than the screen: it scrolls, and the buttons stay in view. */
+body.popup[data-tall] {
+  overflow-y: auto;
+}
+
+body.popup[data-tall] .checkin > .links {
+  position: sticky;
+  bottom: 0;
+  margin-bottom: calc(-1 * var(--space-5));
+  padding-block: var(--space-3) var(--space-5);
+  background: var(--surface);
+}
+
+body.popup-night {
+  background: var(--night-surface);
+}
+
+.popup-frame {
+  padding: var(--space-5);
+}
+
+/* ---- Main window ---- */
+
+/* On the popup's surface, so its faces and chips look the same here. Never accent-soft: that's what
+   a ticked chip is filled with, and the faces' gray can't be told from it (contrast 1.01). */
+.inline-checkin {
+  padding: var(--space-4);
+  background: var(--surface);
+  border: 1px solid var(--accent-border);
+  border-radius: var(--radius-lg);
+  margin-bottom: var(--space-2);
+}
+
+/* One that was missed can wait there for hours: no accent, so the next pick still stands out. */
+.inline-checkin.is-past {
+  border-color: var(--border);
+}
+
+.inline-checkin.night {
+  background: var(--night-surface);
+  border-color: var(--night-border);
+}
+
+.inline-checkin .face {
+  width: var(--size-face);
+  height: var(--size-face);
+}
+
+/* A game's details, under its row. */
+.game-details {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding-bottom: var(--space-3);
+}
+
+.game-details .settings-row {
+  padding: 0;
+}
+
+/* "Add a game" (ActivitySettings GameSearch): a field with a Cairn-drawn list of programs. */
+.game-search {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.game-menu {
+  max-height: 320px;
+  overflow-y: auto;
+}
+
+.game-menu-group,
+.game-menu-empty {
+  margin: 0;
+  padding: var(--space-2) var(--space-2) var(--space-1);
+  font: var(--font-caption);
+  color: var(--text-muted);
+}
+
+.game-option {
+  min-height: 0;
+  padding-block: var(--space-1);
+}
+
+.game-option-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.game-option-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ---- Settings (components/Settings): its pages at the left, the chosen one beside them ---- */
+
+.settings-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+.settings-body-layout {
+  display: grid;
+  grid-template-columns: 216px minmax(0, 640px);
+  column-gap: 40px;
+  align-items: start;
+}
+
+.settings-content {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+.side-nav {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.side-nav-group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.side-nav-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 40px;
+  padding: 0 var(--space-3);
+  font: var(--font-item);
+  color: var(--text-soft);
+  text-align: left;
+  border-radius: var(--radius-md);
+}
+
+.side-nav-item .icon {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  stroke-width: 2;
+  color: var(--text-muted);
+}
+
+.side-nav-item:hover {
+  color: var(--text);
+  background: var(--surface-raised);
+}
+
+.side-nav-item[aria-current="page"],
+.side-nav-item[aria-current="page"] .icon {
+  color: var(--accent-strong);
+}
+
+.side-nav-item[aria-current="page"] {
+  background: var(--accent-soft);
+}
+
+/* Narrow windows: the pages wrap in a row above the chosen one. */
+@media (max-width: 719px) {
+  .settings-body-layout {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--space-5);
+  }
+
+  .side-nav {
+    flex-flow: row wrap;
+    gap: 2px;
+  }
+
+  .side-nav-group {
+    display: contents;
+  }
+}
+
+/* A page under one of them (Late-night reasons): the way back lines up with the cards. */
+.subpage-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin: 0 0 calc(-1 * var(--space-2)) calc(-1 * var(--space-2));
+}
+
+.subpage-title {
+  font: var(--font-title);
+  margin: 0;
+}
+
+/* A group: its title, and its rows in one card. */
+.settings-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.settings-group > .overline {
+  padding-block: 3px;
+}
+
+/* No line with one word left over. */
+.settings-group > .hint {
+  text-wrap: pretty;
+}
+
+.settings-card {
+  overflow: clip;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+}
+
+.settings-card:empty {
+  display: none;
+}
+
+.settings-row {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 56px;
+  padding: 6px 14px 6px var(--space-4);
+}
+
+.settings-card > :not(:first-child),
+.settings-card > ul > :not(:first-child) {
+  border-top: 1px solid var(--divider);
+}
+
+/* A row on its way out closes all of its gap (useLeaving). */
+.settings-card .settings-row.is-leaving {
+  min-height: 0;
+  border-width: 0;
+}
+
+.settings-row-main {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.settings-row-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+  min-width: 0;
+  padding-block: 5px;
+  overflow-wrap: anywhere;
+}
+
+.settings-row-label {
+  max-width: 100%;
+  font: var(--font-item);
+}
+
+.settings-row-detail {
+  font: var(--font-secondary);
+  color: var(--text-muted);
+  text-wrap: pretty;
+}
+
+/* What a row says over its full width, with a button of its own. The same room above and below. */
+.settings-row:has(> .settings-below) {
+  padding-top: var(--space-3);
+}
+
+.settings-below {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-2) 0 6px;
+}
+
+.settings-row .attention,
+.settings-row .error {
+  margin: 0;
+}
+
+.settings-row > .attention,
+.settings-row > .error {
+  padding-bottom: var(--space-2);
+  font: var(--font-secondary);
+}
+
+.settings-row > .recovery-key {
+  margin: var(--space-2) 0;
+}
+
+/* A quiet button has no box: its words line up with the fields and switches above and below. */
+:is(.settings-row-main, .status-head) > .btn-quiet:last-child,
+:is(.settings-row-main, .status-head) > .row:last-child > .btn-quiet:last-child {
+  margin-right: calc(-1 * var(--space-2) - 1px);
+}
+
+/* Its track is 2px inside the switch's hit area. */
+.settings-row .switch {
+  margin-right: -2px;
+}
+
+/* Fields down a card have one width; a longer value (a time zone) makes its own wider. */
+.settings-row .select {
+  flex: none;
+  width: auto;
+}
+
+.settings-row .select > :is(.select-button, .text-input) {
+  field-sizing: content;
+  width: auto;
+  min-width: 104px;
+  max-width: 200px;
+  padding: 0 28px 0 10px;
+  font: var(--font-secondary);
+  font-variant-numeric: tabular-nums;
+  text-overflow: ellipsis;
+}
+
+/* Room to type in, and it doesn't move while its list is open. */
+.settings-row .search-select > .text-input[aria-expanded="true"] {
+  width: 200px;
+  field-sizing: fixed;
+}
+
+.settings-row .select::after {
+  right: var(--space-2);
+  width: 14px;
+  height: 14px;
+}
+
+/* A row that's one button: it opens a page, or adds to the list. */
+.settings-row-button {
+  width: 100%;
+  text-align: left;
+}
+
+.settings-row-button:hover {
+  background: var(--surface-raised);
+}
+
+.settings-row-button:focus-visible {
+  outline-offset: -2px;
+  border-radius: var(--radius-lg);
+}
+
+.settings-row-button .icon {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  stroke-width: 2;
+  color: var(--text-muted);
+}
+
+/* How something stands: two columns down the card. */
+.fact-row {
+  min-height: 52px;
+  font: var(--font-item);
+  font-weight: 400;
+}
+
+.fact-label {
+  flex: none;
+  width: 150px;
+  color: var(--text-muted);
+}
+
+.fact-value {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+
+.pairing-code {
+  font: var(--font-numeric);
+  letter-spacing: 0.04em;
+}
+
+/* What a row starts with in a list that's put in order or added to. The names line up after it. */
+.row-lead {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  margin: 0 calc(-1 * var(--space-2)) 0 calc(-1 * var(--space-3));
+}
+
+/* The whole row drags, all but its controls. The name hugs its text, so the rest is free to grab. */
+.reorder-row {
+  cursor: grab;
+  transition: background-color var(--duration-fast) var(--ease-standard);
+}
+
+.reorder-row:active {
+  cursor: grabbing;
+}
+
+.reorder-row:hover,
+.reorder-row.is-dragging {
+  background: var(--surface-raised);
+}
+
+.reorder-grip {
+  color: var(--text-subtle);
+  transition: color var(--duration-fast) var(--ease-standard);
+}
+
+.reorder-row:hover .reorder-grip,
+.reorder-row.is-dragging .reorder-grip {
+  color: var(--text-muted);
+}
+
+.reorder-row .inline-name {
+  margin-right: auto;
+}
+
+/* Out of the way until the row is hovered or has focus. */
+.reorder-row:not(:hover, :focus-within) .row-tool {
+  opacity: 0;
+}
+
+/* A name that's clicked to rename it. Its text lines up with the other rows'. */
+.inline-name {
+  max-width: calc(100% + var(--space-2) + 1px);
+  min-width: 0;
+  min-height: var(--size-control-sm);
+  margin-left: calc(-1 * var(--space-2) - 1px);
+  padding: 0 var(--space-2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: var(--font-item);
+  color: var(--text);
+  text-align: start;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  cursor: text;
+}
+
+.inline-name:hover {
+  border-color: var(--border-strong);
+}
+
+.is-off .inline-name {
+  color: var(--text-muted);
+}
+
+.inline-name-input {
+  flex: 1;
+  width: 100%;
+  min-height: var(--size-control-sm);
+  margin-left: calc(-1 * var(--space-2) - 1px);
+  padding: 0 var(--space-2);
+  font: var(--font-item);
+}
+
+/* Over a second line: as tall there as a name that can't be changed. */
+.settings-row-label > :is(.inline-name, .inline-name-input) {
+  margin-block: -5px;
+}
+
+.add-field {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  color: var(--text-muted);
+  cursor: text;
+}
+
+.add-field:focus-within .icon {
+  color: var(--text);
+}
+
+.add-label {
+  font: var(--font-item);
+  color: var(--text-muted);
+}
+
+.settings-row-button:hover .add-label {
+  color: var(--text);
+}
+
+/* StatusHead: the top of a card about one thing, and how it stands. */
+.status-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: var(--space-4);
+}
+
+.status-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  color: var(--accent-strong);
+  background: var(--accent-soft);
+  border-radius: var(--radius-lg);
+}
+
+.status-icon .icon,
+.nothing-leaves .icon {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  stroke-width: 2;
+}
+
+.nothing-leaves .icon {
+  margin-right: 2px;
+  color: var(--accent-strong);
+}
+
+.status-about {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* The pill is under the name where they don't fit in a line. */
+.status-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px var(--space-2);
+}
+
+.status-name {
+  font: var(--font-title);
+  margin: 0;
+}
+
+/* Nothing under the name: the name is in the middle. */
+.status-state:not(:has(> :empty)) {
+  margin-top: 2px;
+}
+
+.status-state {
+  font: var(--font-secondary);
+  color: var(--accent-strong);
+}
+
+.status-head.is-muted .status-icon {
+  color: var(--text-muted);
+  background: var(--surface-raised);
+}
+
+.status-head.is-muted .status-state {
+  color: var(--text-muted);
+}
+
+.status-state p {
+  margin: 0;
+  text-wrap: pretty;
+}
+
+/* Seen at a glance, On most of all. No border, which would make it a chip. */
+.status-pill {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  height: 22px;
+  padding: 0 var(--space-2);
+  font: var(--font-secondary);
+  font-weight: 600;
+  white-space: nowrap;
+  color: var(--text-muted);
+  background: var(--surface-raised);
+  border-radius: var(--radius-full);
+}
+
+/* A little less room before the check. */
+.status-pill.is-on {
+  padding-left: 7px;
+  color: var(--accent-strong);
+  background: var(--accent-soft);
+}
+
+.status-pill .icon {
+  width: 12px;
+  height: 12px;
+  stroke-width: 3;
+}
+
+/* Asked before something that can't be undone. */
+.status-question {
+  color: var(--text);
+}
+
+/* SettingsText: what a card says between its rows. */
+.settings-text {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  color: var(--text-soft);
+  /* No line with one word left over. */
+  text-wrap: pretty;
+}
+
+/* ---- ProgressBar (ui.tsx), and what's under it ---- */
+
+.progress {
+  height: var(--space-1);
+  overflow: hidden;
+  background: var(--border-strong);
+  border-radius: var(--radius-full);
+}
+
+/* A live value: it follows the number with no easing (motion pattern 8). */
+.progress > span {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  border-radius: var(--radius-full);
+}
+
+.progress-line {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-4);
+  font: var(--font-secondary);
+}
+
+.progress-text {
+  flex: none;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---- GoogleCalendar: connecting it, in setup and in Settings ---- */
+
+.google-client {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-4);
+  color: var(--text-soft);
+}
+
+.google-client p {
+  margin: 0;
+}
+
+.google-client-actions {
+  display: flex;
+  gap: var(--space-2);
+}
+
+/* It has no box: its words line up with the fields. Save is at the right. */
+.google-client-help {
+  margin-right: auto;
+  margin-left: calc(-1 * var(--space-2) - 1px);
+}
+
+.google-help {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  color: var(--text-soft);
+  /* No line with one word left over. */
+  text-wrap: pretty;
+}
+
+.google-help p {
+  margin: 0;
+}
+
+/* Side by side; in a narrow window what doesn't fit goes under them, so that "Go to Cairn" does. */
+.google-steps {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+
+.google-steps li {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  counter-increment: step;
+}
+
+.google-caption {
+  display: flex;
+  gap: var(--space-2);
+  font: var(--font-secondary);
+  color: var(--text);
+}
+
+.google-caption::before {
+  content: counter(step);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+}
+
+/* One of Google's pages in small: gray bars, and the one thing to choose. */
+.google-page {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+  height: 112px;
+  padding: var(--space-3);
+  background: var(--bg-sunken);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+
+.google-bar {
+  height: 6px;
+  background: var(--border-strong);
+  border-radius: var(--radius-full);
+}
+
+.google-bar.is-title {
+  height: var(--space-2);
+}
+
+.google-title {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--text-muted);
+}
+
+.google-title .icon {
+  width: 18px;
+  height: 18px;
+  stroke-width: 2;
+}
+
+.google-choice {
+  margin-top: auto;
+  padding: 3px 7px;
+  font: var(--font-caption);
+  font-weight: 500;
+  color: var(--accent-strong);
+  white-space: nowrap;
+  border: 1.5px solid var(--accent);
+  border-radius: var(--radius-sm);
+}
+
+.google-choice.is-boxes {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  margin-top: 0;
+  padding: 9px;
+}
+
+.google-box {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.google-tick {
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  color: var(--on-accent);
+  background: var(--accent);
+  border-radius: 4px;
+}
+
+.google-tick .icon {
+  width: 12px;
+  height: 12px;
+  stroke-width: 2;
+}
+
+/* ---- Plan view (SPEC 4.2, 4.3) ---- */
+
+/* A container, not edge to edge: wide enough for the Plan view's three columns and a week with
+   readable event titles on a 1440p screen, with margins left beyond it. */
+.content {
+  max-width: 1920px;
+  margin-inline: auto;
+  padding: var(--space-6) var(--space-8);
+}
+
+.content > .inline-checkin {
+  max-width: 480px;
+  margin-bottom: var(--space-6);
+}
+
+.page-title {
+  font: var(--font-page-title);
+  margin: 0;
+}
+
+/* Every page's header: the title (and Back) at the left, the page icons at the right, in the same
+   place on every page. Aligned to the top, so a two-line heading (the Plan's date and summary)
+   doesn't move the icons. */
+.page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.page-heading {
+  flex-wrap: wrap;
+  gap: var(--space-4);
+}
+
+.page-nav {
+  margin-left: auto;
+}
+
+.icon-btn[aria-current="page"] {
+  color: var(--accent-strong);
+  background: var(--accent-soft);
+}
+
+.plan {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.plan-heading {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+/* The selected day as a band across the top, the calendar under it at full width. */
+.plan-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-8);
+}
+
+/* Picks | basics, schedule and the last 7 days | backlog. */
+.day-band {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-areas: "picks middle backlog";
+  column-gap: var(--space-8);
+  row-gap: var(--space-6);
+  align-items: start;
+}
+
+.day-picks {
+  grid-area: picks;
+}
+
+.day-middle {
+  grid-area: middle;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+  min-width: 0;
+}
+
+.day-backlog {
+  grid-area: backlog;
+}
+
+/* A fixed, scrolling list (Goals included): adding a task never moves the calendar. */
+.day-backlog > .backlog-scroll {
+  height: 280px;
+  overflow-y: auto;
+}
+
+.day-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.drop-over {
+  outline: 1px dashed var(--accent-border);
+  outline-offset: var(--space-1);
+  border-radius: var(--radius-lg);
+}
+
+/* Narrower windows (sharing a monitor): picks and the middle column on the left, the backlog
+   beside them. */
+@media (max-width: 1359px) {
+  .day-band {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-areas:
+      "picks backlog"
+      "middle backlog";
+  }
+}
+
+@media (max-width: 719px) {
+  .day-band {
+    display: flex;
+    flex-direction: column;
+  }
+}
+
+.calendar {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.calendar-bar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.calendar-range {
+  flex: 1;
+  font: var(--font-item);
+}
+
+.segmented {
+  display: flex;
+  gap: var(--space-1);
+}
+
+/* ---- TaskRow (components/TaskRow) ---- */
+
+.task {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  border-radius: var(--radius-md);
+}
+
+.task-card {
+  padding: var(--space-3) var(--space-4);
+  background: var(--surface);
+  border: 1px solid transparent;
+  border-radius: var(--radius-lg);
+}
+
+.task[draggable="true"] {
+  cursor: grab;
+}
+
+.task[draggable="true"]:active {
+  cursor: grabbing;
+}
+
+.task-card.is-emphasis {
+  border-color: var(--accent-border);
+}
+
+.task-row {
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+}
+
+/* The next pick in a list of rows (Glance): an accent-soft fill with an accent bar
+   on its left edge, so it reads at a glance. Shadows, not borders, keep the layout still. */
+.task-row.is-emphasis,
+.task-row.is-emphasis:hover {
+  padding-block: var(--space-3);
+  background: var(--accent-soft);
+  box-shadow:
+    inset 3px 0 0 var(--accent),
+    inset 0 0 0 1px var(--accent-border);
+}
+
+.task-row.is-emphasis .task-title {
+  color: var(--accent-strong);
+  font-weight: 600;
+}
+
+.task-row:hover {
+  background: var(--surface);
+}
+
+/* A pinned backlog or Goals task: a faint accent fill, like the next pick's but quieter (no
+   outline, bar or accent title), so the two never read the same. */
+.task.is-pinned,
+.task.is-pinned:hover {
+  background: color-mix(in srgb, var(--accent-soft) 30%, var(--surface));
+}
+
+.task-compact {
+  font: var(--font-secondary);
+}
+
+.task-line {
+  position: relative;
+  display: flex;
+  gap: var(--space-3);
+  align-items: center;
+}
+
+.task-compact .task-line {
+  gap: var(--space-2);
+}
+
+.task-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.task-title {
+  font: var(--font-item);
+  overflow-wrap: anywhere;
+}
+
+/* Click the text to edit it (TaskRow onEdit): a plain-looking button. */
+.task-text-button {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  align-self: flex-start;
+  max-width: 100%;
+  font: inherit;
+  color: inherit;
+  text-align: start;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: text;
+}
+
+.task-editor {
+  gap: var(--space-1);
+}
+
+.task-editor .text-input {
+  min-height: var(--size-control-sm);
+  padding: var(--space-1) var(--space-2);
+}
+
+.task-edit-title {
+  font: var(--font-item);
+}
+
+.task-edit-note {
+  font: var(--font-caption);
+}
+
+.task-compact .task-title {
+  font: var(--font-secondary);
+}
+
+.task-note {
+  font: var(--font-caption);
+  color: var(--text-muted);
+}
+
+.task.is-done .task-title {
+  color: var(--text-subtle);
+  text-decoration: line-through;
+}
+
+/* In the row's flow, so the title wraps before them; shown on hover or focus, their room kept. */
+/* No height of their own, so they never make a row taller than its text: the buttons overflow
+   into the row's padding, centered on it. */
+.task-tools {
+  flex: none;
+  height: 0;
+  display: flex;
+  gap: var(--space-1);
+  align-items: center;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--duration-fast) var(--ease-standard);
+}
+
+/* Kept shown while their ⋯ menu is open: the menu inherits pointer-events from them. */
+.task-line:hover .task-tools,
+.task-tools:focus-within,
+.task-tools:has(:popover-open) {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.steps {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding-left: 30px;
+}
+
+.rolled {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  background: var(--surface);
+  border-radius: var(--radius-lg);
+}
+
+/* ---- Events ---- */
+
+.event {
+  display: flex;
+  gap: var(--space-3);
+}
+
+.event-time {
+  flex: none;
+  /* Fits "10:00 AM" on one line, so titles line up. */
+  width: 72px;
+  white-space: nowrap;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.event-text {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: var(--space-3);
+}
+
+.event.past {
+  opacity: 0.5;
+}
+
+/* A timed card is this tall per hour of its length (Events.tsx lengthStyle). */
+.week-grid {
+  --week-hour: 48px;
+}
+
+.week-event {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--space-2);
+  font: var(--font-secondary);
+  background: var(--event);
+  border-radius: var(--radius-md);
+}
+
+.week-event.past {
+  opacity: 0.5;
+}
+
+.week-event.current {
+  outline: 1px solid var(--event-text);
+}
+
+.event-timing {
+  font: var(--font-caption);
+  color: var(--event-text);
+}
+
+.now-line {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font: var(--font-caption);
+  color: var(--accent);
+}
+
+.now-line .rule {
+  flex: 1;
+  height: 1px;
+  background: var(--accent);
+}
+
+/* ---- A day's timed events and their gaps (Events.tsx) ---- */
+
+.timed-list {
+  display: flex;
+  flex-direction: column;
+}
+
+/* Back-to-back events sit close; free time between them is a 16 px gap row with a divider. */
+.timed-list > li:not(.gap) + li:not(.gap) {
+  margin-top: var(--space-2);
+}
+
+/* In a week column the list fills the column: the space under the last event is a gap too. */
+.week-day > .timed-card {
+  flex: 1;
+}
+
+.timed-card > .gap-end {
+  flex: 1;
+}
+
+.gap {
+  display: flex;
+  min-height: 20px;
+}
+
+/* Above the first event: in the column's own spacing, so the events don't move down. */
+.gap.gap-lead {
+  min-height: var(--space-2);
+  height: var(--space-2);
+  margin-top: calc(-1 * var(--space-2));
+}
+
+.gap-lead .gap-mark {
+  min-height: var(--space-2);
+}
+
+.gap-open {
+  display: block;
+  flex: 1;
+  text-align: left;
+  border-radius: var(--radius-sm);
+}
+
+.gap-mark {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 20px;
+  font: var(--font-caption);
+  color: var(--text-muted);
+}
+
+/* Free time between events: short and faint, quieter than the now line. */
+.gap-rule {
+  flex: none;
+  width: 24px;
+  height: 1px;
+  background: var(--border-strong);
+}
+
+.gap.is-now .gap-mark {
+  color: var(--accent);
+}
+
+.gap.is-now .rule {
+  flex: 1;
+  height: 1px;
+  background: var(--accent);
+}
+
+/* Where a new event would start, shown on hover or focus. */
+.gap-add {
+  display: none;
+  color: var(--text-muted);
+}
+
+.gap-open:hover .gap-add,
+.gap-open:focus-visible .gap-add {
+  display: inline;
+}
+
+.gap-open:hover .gap-idle,
+.gap-open:focus-visible .gap-idle {
+  display: none;
+}
+
+/* The new event's place while its editor is open. */
+.week-event.is-draft {
+  background: none;
+  outline: 1px dashed var(--border-strong);
+  outline-offset: -1px;
+  color: var(--text-muted);
+}
+
+.event.is-draft {
+  color: var(--text-muted);
+}
+
+.event-open {
+  width: 100%;
+  text-align: left;
+}
+
+.week-event.event-open:hover {
+  outline: 1px solid var(--border-strong);
+}
+
+.event.event-open {
+  border-radius: var(--radius-sm);
+}
+
+.event.event-open:hover {
+  background: var(--surface-raised);
+}
+
+.week-rule {
+  width: 100%;
+  margin: 0;
+  border: none;
+  border-top: 1px solid var(--divider);
+}
+
+/* The event editor, in a .menu popover by the event or gap: laid out like a capture row. */
+.menu.event-editor {
+  width: 330px;
+  padding: var(--space-3);
+}
+
+.event-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+/* As Capture's header: a muted name and × (its glyph lines up with the edge). */
+.event-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: calc(-1 * var(--space-1));
+}
+
+.event-heading {
+  flex: 1;
+  margin: 0;
+  font: var(--font-secondary);
+  color: var(--text-muted);
+}
+
+/* The title's text lines up with the value line under it. */
+.event-title-input {
+  min-height: 0;
+  margin-left: calc(-1 * var(--space-2));
+  padding-block: var(--space-1);
+  font: var(--font-item);
+}
+
+.event-title {
+  margin: 0;
+  font: var(--font-item);
+}
+
+.event-close {
+  flex: none;
+  margin-right: calc(-1 * var(--space-1));
+}
+
+.event-values {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  min-height: 22px;
+}
+
+.event-value-text {
+  margin: 0;
+  font: var(--font-secondary);
+  color: var(--text-soft);
+}
+
+/* Open in Google Calendar on the left; Delete and Save on the right. */
+.event-footer {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-top: var(--space-1);
+}
+
+.event-footer .btn {
+  white-space: nowrap;
+}
+
+/* Open in Google Calendar: its text lines up with the lines above. */
+.event-footer > .btn {
+  margin-left: calc(-1 * var(--space-2));
+}
+
+.event-footer-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-left: auto;
+}
+
+.event-ask {
+  font: var(--font-secondary);
+}
+
+.btn-external {
+  gap: var(--space-1);
+}
+
+.btn-external .icon {
+  width: 14px;
+  height: 14px;
+}
+
+/* ---- Week ---- */
+
+.week-scroll {
+  overflow-x: auto;
+}
+
+.week-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(120px, 1fr));
+  gap: var(--space-2);
+  min-width: 860px;
+}
+
+.week-day {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-height: 480px;
+  padding: var(--space-2);
+  background: var(--surface);
+  border: 1px solid transparent;
+  border-radius: var(--radius-lg);
+}
+
+.week-day.is-today,
+.month-cell.is-today {
+  border-color: var(--accent-border);
+}
+
+.week-day.is-selected,
+.month-cell.is-selected {
+  background: var(--surface-raised);
+}
+
+.day-head {
+  justify-content: space-between;
+  width: 100%;
+}
+
+.day-name {
+  font-weight: 600;
+  color: var(--text);
+}
+
+/* ---- Month ---- */
+
+.month-names,
+.month-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: var(--space-1);
+}
+
+.month-names {
+  padding: 0 var(--space-2);
+}
+
+.month-cell {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-height: 104px;
+  min-width: 0;
+  padding: var(--space-1);
+  background: var(--surface);
+  border: 1px solid transparent;
+  border-radius: var(--radius-md);
+}
+
+.month-cell.other-month {
+  opacity: 0.5;
+}
+
+.month-cell .day-head {
+  justify-content: flex-start;
+}
+
+.month-event {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: var(--font-caption);
+  color: var(--event-text);
+  background: var(--event);
+  border-radius: var(--radius-sm);
+  padding: 0 var(--space-1);
+}
+
+.month-cell .task-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: var(--font-caption);
+}
+
+/* Narrow calendar rows: the tools take room when shown, since they'd cover most of the title. */
+.task-compact .task-tools {
+  position: static;
+  height: auto;
+  display: none;
+  opacity: 1;
+  padding-left: 0;
+  background: none;
+  pointer-events: auto;
+}
+
+.task-compact .task-line:hover .task-tools,
+.task-compact .task-line:focus-within .task-tools,
+.task-compact .task-tools:has(:popover-open) {
+  display: flex;
+}
+
+/* ---- Capture window (SPEC 4.1) ---- */
+
+/* The window has a Windows acrylic backdrop (capture.rs); the page tints it, mostly opaque so
+   text stays easy to read over anything behind it. */
+html:has(body.capture-body) {
+  background: transparent;
+}
+
+body.capture-body {
+  background: color-mix(in srgb, var(--surface) 78%, transparent);
+  overflow: hidden;
+}
+
+.capture {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  border: 1px solid color-mix(in srgb, var(--text) 10%, transparent);
+}
+
+.capture-header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-3) var(--space-1) var(--space-5);
+}
+
+.capture-title {
+  flex: 1;
+  margin: 0;
+  font: var(--font-secondary);
+  color: var(--text-muted);
+}
+
+/* The journal window (SPEC 4.9e) shares the capture window's frame. */
+.journal-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 0;
+  padding: var(--space-2) var(--space-5) var(--space-4);
+}
+
+/* Writing: the text fills the window and scrolls inside. */
+.journal-writing {
+  gap: var(--space-3);
+}
+
+.journal-writing > .text-area {
+  flex: 1;
+  min-height: 0;
+}
+
+.journal-line {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 32px;
+  margin: 0;
+}
+
+/* Two lines of it leave room above the buttons. */
+.journal-line:has(> .voice-silent) {
+  margin-top: calc(-1 * var(--space-1));
+}
+
+.journal-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  min-height: 36px;
+}
+
+/* Type instead, or a question or status, at the left of the buttons. */
+.journal-actions-start {
+  margin: 0 auto 0 0;
+}
+
+/* Its words line up with what's above, as the quiet buttons under an entry's text do. */
+.btn.journal-actions-start {
+  margin-left: calc(-1 * var(--space-2));
+}
+
+/* It just fits on one line; where it doesn't, not with one word on the second. */
+.journal-kept {
+  display: block;
+  text-wrap: balance;
+}
+
+.capture-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.capture-content {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-2) var(--space-5);
+}
+
+.capture-list {
+  display: flex;
+  flex-direction: column;
+}
+
+/* The add row closes the list, under a hairline like the rows above it. */
+.capture-items + .add-row {
+  border-top: 1px solid var(--divider);
+  padding-top: var(--space-1);
+}
+
+/* Items are a list with hairlines, not cards: six or seven fit before the window scrolls. */
+.capture-items {
+  display: flex;
+  flex-direction: column;
+}
+
+/* The source and its context in one card, like an attached file. */
+.capture-source {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-2);
+  background: color-mix(in srgb, var(--bg) 45%, transparent);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+}
+
+.capture-attachment {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.capture-thumb {
+  flex: none;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  background: none;
+  cursor: zoom-in;
+  transition:
+    width var(--duration-fast) var(--ease-standard),
+    height var(--duration-fast) var(--ease-standard);
+}
+
+/* After Unpack the source steps back. */
+.capture-source.is-compact .capture-thumb {
+  width: 32px;
+  height: 32px;
+}
+
+.capture-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top left;
+}
+
+.capture-attachment-body {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 0 0 0 var(--space-1);
+  text-align: left;
+  color: inherit;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+/* Source material, not an item: regular weight. */
+.capture-attachment-title {
+  font: var(--font-body);
+  color: var(--text-soft);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.capture-attachment-meta {
+  font: var(--font-caption);
+  color: var(--text-muted);
+}
+
+.capture-context {
+  font: var(--font-secondary);
+  min-height: var(--size-control-sm);
+}
+
+.capture-preview {
+  display: block;
+  max-width: 100%;
+  max-height: 360px;
+  object-fit: contain;
+  object-position: top left;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
+}
+
+/* A row: the type icon, then the title with its day and time as a line of text under it. */
+.capture-item {
+  display: grid;
+  grid-template-columns: 18px 1fr;
+  column-gap: var(--space-2);
+  align-items: start;
+  padding: var(--space-2) 0 var(--space-3);
+  border-top: 1px solid var(--divider);
+}
+
+.capture-item:first-child {
+  border-top: 0;
+}
+
+/* Centered on the title (32 px high), and over the add row's ⊕. */
+.capture-type {
+  margin: 2px 0 0 -5px;
+}
+
+.capture-item-main {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.capture-item-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  /* The title's text lines up with the line under it. */
+  margin-left: calc(-1 * var(--space-2));
+}
+
+.capture-item-title {
+  flex: 1;
+  font: var(--font-item);
+  min-height: 0;
+  padding-block: var(--space-1);
+}
+
+/* Remove shows on hover and keyboard focus only. */
+.capture-remove {
+  opacity: 0;
+}
+
+.capture-item:hover .capture-remove,
+.capture-item:focus-within .capture-remove {
+  opacity: 1;
+}
+
+.capture-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  min-height: 22px;
+}
+
+.capture-meta-sep {
+  color: var(--text-subtle);
+}
+
+.capture-notes {
+  margin: 0;
+  font: var(--font-secondary);
+  color: var(--text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Where unpacked items will land. */
+.capture-skeleton {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.capture-skeleton-bar {
+  display: block;
+  height: 14px;
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--text) 8%, transparent);
+  animation: capture-pulse 1.4s ease-in-out infinite;
+}
+
+.capture-skeleton-bar.is-title {
+  width: 55%;
+  height: 18px;
+}
+
+.capture-skeleton-bar.is-chips {
+  width: 35%;
+}
+
+@keyframes capture-pulse {
+  50% {
+    opacity: 0.45;
+  }
+}
+
+.capture-footer {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-4) var(--space-5) var(--space-5);
+}
+
+/* Load from clipboard (if any) on the left; Discard and the main button on the right. Labels stay
+   on one line; Load from clipboard gives way first. */
+.capture-footer .btn {
+  white-space: nowrap;
+}
+
+.capture-footer > .btn {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  justify-content: flex-start;
+}
+
+.capture-footer-actions {
+  display: flex;
+  flex: none;
+  gap: var(--space-2);
+  margin-left: auto;
+}
+
+/* "Added.": the button keeps its fill for the moment before the window goes. */
+.btn-primary.is-done:disabled {
+  color: var(--on-accent);
+  background: var(--accent);
+}
+
+/* ---- Glance window (SPEC 4.9) ---- */
+
+html:has(.glance),
+html:has(.glance) body,
+html:has(.glance) #root {
+  height: 100%;
+}
+
+.glance {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  background: var(--bg);
+}
+
+/* The drag strip: the window has no title bar. */
+.glance-header {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 36px;
+  padding: 0 var(--space-2) 0 var(--space-4);
+  border-bottom: 1px solid var(--border);
+  user-select: none;
+}
+
+.glance-date {
+  font: var(--font-caption);
+  color: var(--text-muted);
+}
+
+.glance-tools {
+  display: flex;
+  gap: var(--space-1);
+}
+
+.glance-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-4);
+}
+
+.glance-body > .inline-checkin {
+  margin: 0;
+}
+
+.glance-note {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin: 0;
+  font: var(--font-secondary);
+  color: var(--text-muted);
+}
+
+.glance-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+/* A section title that folds its section (the Glance backlog). */
+.fold-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  align-self: flex-start;
+  padding: 0;
+  color: var(--text-muted);
+  background: none;
+  border: 0;
+}
+
+.fold-head:hover,
+.fold-head:hover .overline {
+  color: var(--text);
+}
+
+.fold-head .icon {
+  width: 14px;
+  height: 14px;
+  transition: transform var(--duration-fast) var(--ease-standard);
+}
+
+.fold-head[aria-expanded="false"] .icon {
+  transform: rotate(-90deg);
+}
+
+/* Goals (SPEC 4.2): folded under the backlog. */
+.goals {
+  display: flex;
+  flex-direction: column;
+  margin-top: var(--space-4);
+}
+
+.goals-list {
+  padding-top: var(--space-2);
+}
+
+/* Glance's goals: long-term, so quieter than the day's tasks, and little taller than their text. */
+.glance-goals .task-row {
+  padding-block: var(--space-1);
+}
+
+.glance-goals .task:not(.is-done) .task-title {
+  font: var(--font-secondary);
+  color: var(--text-muted);
+}
+
+.glance-section-head .fold-head {
+  align-self: center;
+}
+
+.glance-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: var(--size-control-sm);
+  margin-block: calc(-1 * var(--space-1));
+}
+
+/* The agenda takes the room left over. */
+.glance-agenda {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+/* What doesn't fit in the window (glance-fit.ts): it takes no room, but keeps the size it would have,
+   to be measured. A task being changed stays. */
+.backlog-list,
+.agenda,
+.agenda-events {
+  position: relative;
+}
+
+.backlog-list > .is-left-out:not(.is-editing, :has(:popover-open)),
+.agenda-day.is-left-out,
+.agenda-event.is-left-out {
+  position: absolute;
+  inset: 0 0 auto;
+  visibility: hidden;
+}
+
+/* Their text starts where the section's title does, and where the events' text does. */
+.backlog-more {
+  margin-left: calc(-1 * var(--space-2) - 1px);
+}
+
+.agenda-more {
+  margin-left: calc(var(--space-3) - var(--space-2) - 1px);
+}
+
+/* Its events by day, as on the phone widget: the date on the left, the events as pills. */
+.agenda {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.agenda-day {
+  display: grid;
+  grid-template-columns: 36px minmax(0, 1fr);
+  gap: var(--space-2);
+}
+
+.agenda-date {
+  /* As tall as its own text, for glance-fit.ts. */
+  align-self: start;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding-top: var(--space-1);
+}
+
+.agenda-weekday {
+  font: var(--font-caption);
+  color: var(--text-muted);
+}
+
+.agenda-num {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  font: var(--font-item);
+  font-weight: 600;
+  border-radius: var(--radius-full);
+}
+
+.agenda-day.is-today .agenda-weekday {
+  color: var(--accent);
+}
+
+.agenda-day.is-today .agenda-num {
+  color: var(--accent-strong);
+  background: var(--accent-soft);
+}
+
+.agenda-events {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.agenda-event {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--space-2) var(--space-3);
+  background: var(--event);
+  border-radius: var(--radius-md);
+}
+
+.agenda-event.current {
+  outline: 1px solid var(--event-text);
+  outline-offset: -1px;
+}
+
+.agenda-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: var(--font-secondary);
+  font-weight: 600;
+}
+
+/* The scratch note grows with its text. */
+.glance-note-text {
+  field-sizing: content;
+  min-height: calc(3lh + 2 * var(--space-2));
+  max-height: 240px;
+  resize: none;
+}
+
+/* Screen time sits at the bottom. */
+.glance-screen {
+  margin-top: auto;
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.glance-screen-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.glance-total {
+  font: var(--font-item);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.screen-bar {
+  display: flex;
+  gap: 2px;
+  height: 8px;
+  /* The empty track, for a device with nothing counted yet. */
+  background: var(--border);
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.screen-bar > span {
+  flex-basis: 0;
+  min-width: 2px;
+}
+
+.cat-games {
+  background: var(--cat-games);
+}
+
+.cat-youtube {
+  background: var(--cat-youtube);
+}
+
+/* The phone's Browser shares Reddit's color: the site itself can't be seen there. */
+.cat-reddit,
+.cat-browser {
+  background: var(--cat-reddit);
+}
+
+.cat-twitch {
+  background: var(--cat-twitch);
+}
+
+.cat-social {
+  background: var(--cat-social);
+}
+
+.cat-video {
+  background: var(--cat-video);
+}
+
+.cat-other {
+  background: var(--cat-other);
+}
+
+/* Screen time by device (SPEC 4.6b, 4.6c): name, bar and total on one line, then the
+   categories used. The rows share columns, so the bars line up. */
+.screen-devices {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  column-gap: var(--space-3);
+  row-gap: var(--space-2);
+  align-items: center;
+}
+
+.screen-row {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: subgrid;
+  align-items: center;
+  row-gap: var(--space-1);
+}
+
+.screen-row-total {
+  font: var(--font-caption);
+  color: var(--text-soft);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.screen-legend {
+  grid-column: 2 / -1;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-3);
+  font: var(--font-caption);
+  color: var(--text-soft);
+  font-variant-numeric: tabular-nums;
+}
+
+.screen-legend li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.swatch {
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+}
+
+.stretch {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding-top: var(--space-1);
+}
+
+.stretch-line {
+  display: flex;
+  justify-content: space-between;
+  font: var(--font-caption);
+  color: var(--text-muted);
+}
+
+.stretch-bar {
+  height: 4px;
+  background: var(--border);
+  border-radius: 2px;
+}
+
+.stretch-bar > span {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  border-radius: 2px;
+}
+
+/* ---- Tray panel: Cairn's own menu in place of the native tray menu ---- */
+
+.tray-menu {
+  display: flex;
+  flex-direction: column;
+  padding: var(--space-1);
+  background: var(--surface);
+}
+
+/* ---- History (SPEC 4.12) ---- */
+
+.history-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+/* The header spans the page like every other; under it, the tabs, the range and the days keep a
+   reading width, centered. */
+.history-column {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  width: 100%;
+  max-width: 1080px;
+  margin-inline: auto;
+}
+
+/* Days | Journal at the left, the range at the right. */
+.history-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.history-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.history-chart-card {
+  gap: var(--space-4);
+}
+
+/* ---- Basics and mood (BasicsMood.tsx): each basic's mood on days done (●) and not (○) ---- */
+
+.basics-mood {
+  gap: var(--space-3);
+}
+
+.basics-mood-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.basics-mood-row {
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr) 160px;
+  align-items: center;
+  column-gap: var(--space-4);
+  min-height: 28px;
+}
+
+.basics-mood-name {
+  font: var(--font-body);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.basics-mood-scale {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--text-subtle);
+}
+
+.basics-mood-scale > .mood-face {
+  width: 16px;
+  height: 16px;
+}
+
+/* The mood scale, Awful to Great: a hairline with the two marks and the span between them. */
+.basics-mood-track {
+  position: relative;
+  flex: 1;
+  height: 12px;
+  background: linear-gradient(var(--divider), var(--divider)) center / 100% 1px no-repeat;
+}
+
+.basics-mood-span,
+.basics-mood-mark {
+  position: absolute;
+  top: 50%;
+  left: var(--at);
+}
+
+.basics-mood-span {
+  height: 2px;
+  transform: translateY(-50%);
+  background: var(--text-soft);
+}
+
+.basics-mood-mark {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 2px solid var(--text-soft);
+  background: var(--surface);
+  transform: translate(-50%, -50%);
+}
+
+.basics-mood-mark.is-done {
+  background: var(--text-soft);
+}
+
+/* The hint's key: the same two marks, in the line of text. */
+.basics-mood-legend {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-2);
+}
+
+.basics-mood-legend > .basics-mood-mark {
+  position: static;
+  transform: none;
+  flex: none;
+}
+
+.basics-mood-days {
+  font: var(--font-secondary);
+  color: var(--text-muted);
+  text-align: right;
+  white-space: nowrap;
+}
+
+/* History's Games: a game's time in the range and its "Worth it?" answers, one row each. */
+.game-totals {
+  gap: var(--space-3);
+}
+
+.game-totals-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.game-totals-row {
+  display: grid;
+  grid-template-columns: 200px minmax(0, 1fr) auto;
+  align-items: baseline;
+  column-gap: var(--space-4);
+}
+
+.game-totals-name {
+  font: var(--font-body);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.game-totals-time {
+  font: var(--font-body);
+}
+
+.game-totals-worth {
+  font: var(--font-secondary);
+  color: var(--text-muted);
+  text-align: right;
+  white-space: nowrap;
+}
+
+.history-chart-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+.history-chart {
+  color: var(--text-subtle);
+  cursor: pointer;
+}
+
+/* Recharts draws its own focus box on click; focus here is the hover cursor already. */
+.history-chart .recharts-surface:focus,
+.history-chart .recharts-wrapper:focus {
+  outline: none;
+}
+
+.chart-tip {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--space-2) var(--space-3);
+  font: var(--font-caption);
+  color: var(--text-soft);
+  background: var(--surface-raised);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+}
+
+.chart-tip-date {
+  color: var(--text);
+  font-weight: 500;
+}
+
+/* Days by week: a small heading, then the week's days as one card with a divider between them. */
+.history-days {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+}
+
+.history-week {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.history-week-days {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+}
+
+.history-week-days > li + li {
+  border-top: 1px solid var(--divider);
+}
+
+/* A long stretch with nothing recorded: one line down between the weeks either side, like a
+   timeline's, so they don't read as following each other. */
+.history-gap {
+  display: flex;
+  align-items: center;
+  min-height: 72px;
+  margin: calc(-1 * var(--space-2)) 0 calc(-1 * var(--space-2)) var(--space-4);
+  padding-left: var(--space-4);
+  font: var(--font-secondary);
+  color: var(--text-subtle);
+  border-left: 2px solid var(--border-strong);
+}
+
+.history-week,
+.history-day,
+.history-gap {
+  scroll-margin-top: var(--space-4);
+}
+
+.history-day-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  width: 100%;
+  min-height: 44px;
+  padding: var(--space-1) var(--space-4);
+  font: inherit;
+  color: var(--text);
+  text-align: left;
+  background: none;
+  border: 0;
+  border-radius: var(--radius-lg);
+  cursor: pointer;
+}
+
+.history-day-head:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+.history-day-date {
+  flex: none;
+  width: 112px;
+  font: var(--font-item);
+}
+
+.history-day-faces {
+  display: flex;
+  gap: 6px;
+  min-width: 0;
+}
+
+.history-day-summary {
+  flex: 1;
+  min-width: 0;
+  font: var(--font-secondary);
+  color: var(--text-muted);
+  text-align: right;
+}
+
+.history-day-head > .icon {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  color: var(--text-muted);
+  transition: transform var(--duration-fast) var(--ease-standard);
+}
+
+.history-day-head[aria-expanded="false"] > .icon {
+  transform: rotate(-90deg);
+}
+
+.history-day-head:hover > .icon {
+  color: var(--text);
+}
+
+.history-day-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-4) var(--space-5);
+  border-top: 1px solid var(--divider);
+  margin-top: var(--space-1);
+}
+
+.history-day-grid {
+  display: grid;
+  /* Check-ins down the left; basics and screen time across the top, what got done and the
+     calendar (then games) under them, so a long list of tasks or events doesn't make one column tower over
+     the rest. */
+  grid-template-columns: minmax(0, 3fr) minmax(0, 4fr) minmax(0, 4fr);
+  grid-template-areas:
+    "checkins basics screen"
+    "checkins done later";
+  align-items: start;
+  column-gap: var(--space-8);
+  row-gap: var(--space-4);
+}
+
+/* Narrower: check-ins and basics side by side, the rest in pairs under them. */
+@media (width < 1000px) {
+  .history-day-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    grid-template-areas:
+      "checkins basics"
+      "checkins screen"
+      "done later";
+  }
+}
+
+@media (width < 760px) {
+  .history-day-grid {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "checkins" "basics" "done" "later" "screen";
+  }
+}
+
+.history-col-checkins {
+  grid-area: checkins;
+}
+
+.history-col-basics {
+  grid-area: basics;
+}
+
+.history-col-done {
+  grid-area: done;
+}
+
+.history-col-later {
+  grid-area: later;
+  display: flex;
+  flex-direction: column;
+}
+
+.history-col-screen {
+  grid-area: screen;
+}
+
+/* An empty cell (no tasks done, no events) takes no room. */
+.history-col:empty {
+  display: none;
+}
+
+/* The journal under the day, full width; entries at a reading width (SPEC 4.9e). */
+/* A row of its own only on days that have entries. */
+.history-journal {
+  display: flex;
+  padding-top: var(--space-3);
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.history-journal-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  max-width: 760px;
+}
+
+.history-journal-list > li {
+  padding: var(--space-3) var(--space-4);
+  background: var(--surface-raised);
+  border-radius: var(--radius-md);
+}
+
+.history-col {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding-top: var(--space-3);
+}
+
+/* A game played more than once in a day: its total, folding open to the sessions. */
+.game-day-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: 0;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  background: none;
+  border: 0;
+}
+
+.game-day-head .icon {
+  width: 14px;
+  height: 14px;
+  color: var(--text-muted);
+  transition: transform var(--duration-fast) var(--ease-standard);
+}
+
+.game-day-head[aria-expanded="false"] .icon {
+  transform: rotate(-90deg);
+}
+
+.game-sessions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-1) 0 0 var(--space-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.history-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.history-group + .history-group {
+  margin-top: var(--space-2);
+}
+
+.history-checkins {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.history-checkin {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.history-checkin-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* The face is the button; its hover area reaches past it, so the line keeps its spacing. */
+.history-mood {
+  margin: calc(-1 * var(--space-1));
+}
+
+.history-checkin-slot {
+  font: var(--font-item);
+}
+
+.history-note {
+  margin: 0;
+  white-space: pre-wrap;
+  color: var(--text);
+}
+
+.history-line,
+.history-list {
+  margin: 0;
+  color: var(--text-soft);
+}
+
+.history-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.history-event {
+  display: grid;
+  grid-template-columns: 5.5em 1fr;
+  gap: var(--space-2);
+}
+
+.history-event-time {
+  font-variant-numeric: tabular-nums;
+  color: var(--text-subtle);
+}
+
+.history-empty {
+  padding: var(--space-2) var(--space-4);
+  font: var(--font-secondary);
+  color: var(--text-subtle);
+}
+
+.journal-search {
+  max-width: 360px;
+}
+
+.journal-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+/* A read-only mood face: a small one of MoodPicker's. */
+.mood-face {
+  display: inline-grid;
+  width: 20px;
+  height: 20px;
+}
+
+/* ---- ClipItem (ClipItem.tsx): a recording with play, Keep, Re-transcribe and Delete ---- */
+
+.clip {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.history-checkin .clip,
+.journal-list .clip .clip {
+  padding: var(--space-2) var(--space-3);
+  background: var(--surface-raised);
+  border-radius: var(--radius-md);
+}
+
+.clip-player {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.clip-player > .icon-btn {
+  margin-left: calc(-1 * var(--space-2));
+}
+
+/* The track is the seek control: a thin bar in a taller hit area. */
+.clip-track {
+  position: relative;
+  isolation: isolate;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  height: 24px;
+  padding: 0;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.clip-track::after {
+  content: "";
+  position: absolute;
+  inset: 10px 0;
+  z-index: -1;
+  border-radius: var(--radius-full);
+  background: var(--bg-sunken);
+}
+
+.clip-track > span {
+  display: block;
+  width: 100%;
+  height: 4px;
+  border-radius: var(--radius-full);
+  background: var(--accent);
+  transform-origin: left;
+}
+
+.clip-time,
+.clip-status,
+.clip-context,
+.clip-ask {
+  font: var(--font-caption);
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+/* A check-in's mood before it. */
+.clip-context:has(.mood-face) {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.clip-ask {
+  color: var(--text);
+}
+
+.clip-error {
+  font: var(--font-caption);
+  color: var(--danger);
+}
+
+.journal-text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
+}
+
+.journal-text > .btn {
+  margin-left: calc(-1 * var(--space-2));
+}
+
+/* A reading width, wherever the entry is. */
+.journal-list .clip-transcript,
+.journal-entry .clip-transcript {
+  max-width: 72ch;
+}
+
+/* Key points: a plain bulleted list at the transcript's size and width. */
+.journal-points {
+  margin: 0;
+  padding-left: var(--space-5);
+  max-width: 72ch;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+/* The font's own bullet: the default one is drawn as a square at this size. */
+.journal-points > li::marker {
+  content: "•  ";
+  color: var(--text-muted);
+}
+
+/* The same list being changed, in a box like a text's. */
+.points-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  height: auto;
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  list-style: none;
+}
+
+.points-field:focus-within {
+  border-color: var(--text-muted);
+}
+
+.points-field > li {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.points-field > li::before {
+  content: "•";
+  color: var(--text-muted);
+}
+
+.points-field textarea {
+  flex: 1;
+  min-width: 0;
+  field-sizing: content;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: none;
+  outline: none;
+  resize: none;
+}
+
+/* Four lines until Show all. */
+.clip-transcript.is-clamped {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+  overflow: hidden;
+}
+
+.journal-edit {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.journal-edit-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
+.clip-transcript {
+  margin: 0;
+  white-space: pre-wrap;
+}
+
+.clip-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  min-height: var(--size-control-sm);
+}
+
+.clip-tools {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* ---- Switch ---- */
+
+.switch {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: var(--size-touch);
+  border-radius: var(--radius-md);
+}
+
+.switch-track {
+  display: flex;
+  width: 44px;
+  height: 26px;
+  padding: 3px;
+  border: 1.5px solid var(--border-control);
+  border-radius: var(--radius-full);
+  transition:
+    background-color var(--duration-fast) var(--ease-standard),
+    border-color var(--duration-fast) var(--ease-standard);
+}
+
+.switch-knob {
+  width: 17px;
+  height: 17px;
+  background: var(--border-control);
+  border-radius: var(--radius-full);
+  transition:
+    background-color var(--duration-fast) var(--ease-standard),
+    translate var(--duration-fast) var(--ease-standard);
+}
+
+.switch[aria-checked="true"] .switch-track {
+  background: var(--accent-soft);
+  border-color: var(--accent);
+}
+
+/* The track's inner width, less the knob. */
+.switch[aria-checked="true"] .switch-knob {
+  background: var(--accent);
+  translate: 18px 0;
+}
+
+.switch:disabled {
+  opacity: 0.5;
+}
+
+.switch-row {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.switch-label {
+  display: block;
+  font: var(--font-item);
+}
+
+.switch-detail {
+  display: block;
+  font: var(--font-secondary);
+  color: var(--text-muted);
+}
+
+/* ---- PickRow: a question and its answer, which opens from anywhere on the row ---- */
+
+.pick-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  min-height: 64px;
+  padding: 0 var(--space-4);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+}
+
+.pick-row:hover {
+  border-color: var(--border-strong);
+}
+
+.pick-row:focus-within {
+  border-color: var(--text-muted);
+}
+
+.pick-row-label {
+  flex: none;
+  font: var(--font-item);
+}
+
+/* The label covers the row, so a click anywhere on it goes to the field. */
+.pick-row-label::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  cursor: pointer;
+}
+
+.pick-row-detail {
+  display: block;
+  font: var(--font-secondary);
+  color: var(--text-muted);
+}
+
+.pick-row-value {
+  position: relative;
+  width: 144px;
+}
+
+.pick-row-value.is-wide {
+  flex: 0 1 320px;
+}
+
+.pick-row-value .text-input {
+  width: 100%;
+  padding: 0 calc(var(--size-icon) + var(--space-2)) 0 0;
+  font: var(--font-title);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  text-overflow: ellipsis;
+  background: transparent;
+  border-color: transparent;
+  cursor: pointer;
+}
+
+.pick-row-value .text-input:focus {
+  cursor: text;
+}
+
+/* Lucide chevron-right, drawn in a token color through a mask, as in Select. */
+.pick-row-value::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  top: 50%;
+  width: var(--size-icon);
+  height: var(--size-icon);
+  translate: 0 -50%;
+  background: var(--text-muted);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m9 18 6-6-6-6'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+  pointer-events: none;
+}
+
+/* ---- RowList: rows in one box ---- */
+
+.row-list {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+}
+
+.list-row {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--space-3);
+  min-height: 48px;
+  padding: 0 var(--space-3) 0 var(--space-4);
+}
+
+.list-row.is-roomy {
+  padding: var(--space-3) var(--space-4);
+}
+
+.list-row + .list-row {
+  border-top: 1px solid var(--divider);
+}
+
+.list-row-main {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.list-row-label {
+  flex: 1;
+  min-width: 0;
+  font: var(--font-item);
+}
+
+/* A Select in a row, as the check-ins' times (TimeInput). */
+.list-row .select > .select-button {
+  width: 112px;
+  padding: 0 calc(var(--space-3) + var(--size-icon) + var(--space-1)) 0 var(--space-3);
+  font: var(--font-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+/* A path can be one long word. */
+.list-row-label > .hint {
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+.list-row p {
+  margin: 0;
+}
+
+.list-row .attention,
+.list-row .error {
+  font: var(--font-secondary);
+}
+
+/* As wide with "Copied" as with "Copy", so nothing beside it moves. */
+.copy-btn {
+  min-width: 84px;
+}
+
+.recovery-key {
+  padding: var(--space-3) 14px;
+  font: var(--font-title);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+  background: var(--bg-sunken);
+  border-radius: var(--radius-md);
+  /* A click selects all of it. */
+  user-select: all;
+}
+
+.backup-setup {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+/* ---- Setup: a new server's first questions, in one column in the middle of the window ---- */
+
+.setup {
+  --setup-column: 560px;
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  padding-top: var(--size-touch);
+}
+
+.setup-progress,
+.setup-content,
+.setup-footer {
+  width: 100%;
+  max-width: calc(var(--setup-column) + 2 * var(--space-8));
+  margin-inline: auto;
+  padding-inline: var(--space-8);
+}
+
+.setup-progress {
+  display: flex;
+  gap: 6px;
+}
+
+.setup-progress > span {
+  flex: 1;
+  height: var(--space-1);
+  background: var(--border);
+  border-radius: var(--radius-full);
+}
+
+.setup-progress > .is-done {
+  background: var(--accent);
+}
+
+/* In a low window the page scrolls and the buttons stay. The gutters keep the column centered. */
+.setup-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-gutter: stable both-edges;
+}
+
+.setup-content {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  padding-block: var(--space-5);
+}
+
+.setup-content .page-title:focus {
+  outline: none;
+}
+
+.setup-content p {
+  margin: 0;
+}
+
+.setup-content .setup-note {
+  margin-top: 6px;
+  font: var(--font-item);
+  font-weight: 400;
+  color: var(--text-muted);
+}
+
+.setup-rows {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.setup-box {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-4);
+  font: var(--font-secondary);
+  color: var(--text-soft);
+  background: var(--bg-sunken);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+}
+
+.setup-example {
+  flex-direction: row;
+  align-items: center;
+  gap: var(--space-5);
+  padding: var(--space-4) var(--space-4) var(--space-4) var(--space-5);
+  font: var(--font-item);
+  font-weight: 400;
+  /* No line with one word left over. */
+  text-wrap: pretty;
+}
+
+.setup-example > :first-child {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+/* The popup's own window, a little smaller. */
+.setup-popup {
+  flex: none;
+  width: 306px;
+  padding: var(--space-4);
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-popup);
+}
+
+.setup-popup.is-night {
+  background: var(--night-surface);
+  border-color: var(--night-border);
+}
+
+.setup-popup .face {
+  width: 46px;
+  height: 46px;
+}
+
+/* A whole window in place of the popup, on its own background. */
+.setup-popup.setup-window {
+  overflow: hidden;
+  padding: 0;
+  background: var(--bg);
+  font: var(--font-body);
+}
+
+/* Both windows fit the setup window without scrolling. */
+.setup-example:has(> .setup-window) {
+  padding-block: var(--space-3);
+}
+
+.setup-window .capture-content {
+  padding-block: 0 var(--space-1);
+}
+
+.setup-window .glance-body {
+  padding-block: var(--space-3);
+}
+
+.setup-shortcut {
+  align-items: flex-start;
+}
+
+.setup-shortcut h2 {
+  margin: 0;
+  font: var(--font-title);
+  color: var(--text);
+}
+
+.setup-shortcut .shortcut-field {
+  margin-top: var(--space-1);
+}
+
+/* The entry as it is in the Journal tab. */
+.setup-entry {
+  padding: var(--space-4);
+  font: var(--font-body);
+  color: var(--text);
+}
+
+.setup-own {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.setup-own .text-input {
+  flex: 1;
+}
+
+.setup-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  padding-block: var(--space-4) var(--space-8);
+}
+
+/* The switch's hit area is wider than its track, which lines up with the column. */
+.setup-footer .switch {
+  margin-left: -2px;
+}
+
+/* What's at the left of the buttons. */
+.setup-footer > :first-child:not(.btn) {
+  margin-right: auto;
+}
+
+@media (max-height: 600px) {
+  .setup {
+    padding-top: var(--space-6);
+  }
+
+  .setup-footer {
+    padding-bottom: var(--space-4);
+  }
+}
+
+.setup-next {
+  min-width: 90px;
+  font: var(--font-item);
+}
+
+.setup-next.btn-primary {
+  font-weight: 600;
+}
+
+/* ---- ConnectPhone: the code for a phone's camera, and what to do with it ---- */
+
+.connect-phone {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  font: var(--font-item);
+  font-weight: 400;
+  /* No line with one word left over. */
+  text-wrap: pretty;
+}
+
+/* In a narrow window the steps go under the code. */
+.phone-link {
+  flex-flow: row wrap;
+  align-items: center;
+  gap: var(--space-5) var(--space-6);
+  padding: var(--space-5);
+}
+
+/*
+ * 45 modules of 4px, so each is a whole number of pixels at 125 and 150% too. The colors are the
+ * same in any theme: cameras want dark on light. The rounded edge is outside the 45, which are all
+ * the code's.
+ */
+.phone-code {
+  flex: none;
+  box-sizing: content-box;
+  width: 180px;
+  height: 180px;
+  margin: calc(-1 * var(--space-1));
+  padding: var(--space-1);
+  background: var(--text);
+  border-radius: var(--radius-md);
+  shape-rendering: crispEdges;
+}
+
+.phone-code path {
+  fill: var(--bg);
+}
+
+/* Where it will be. */
+span.phone-code {
+  background: var(--surface-raised);
+}
+
+.phone-steps {
+  --number: 24px;
+  --number-gap: 10px;
+  flex: 1 1 300px;
+}
+
+.phone-steps ol {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin: 0 0 14px;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+
+.phone-steps li {
+  position: relative;
+  padding: 1px 0 1px calc(var(--number) + var(--number-gap));
+  counter-increment: step;
+}
+
+.phone-steps li::before {
+  content: counter(step);
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: var(--number);
+  height: var(--number);
+  font: var(--font-secondary);
+  font-weight: 600;
+  color: var(--text-soft);
+  border: 1.5px solid var(--border-control);
+  border-radius: var(--radius-full);
+}
+
+.phone-steps > .hint {
+  margin-left: calc(var(--number) + var(--number-gap));
+}
+
+/* A step with a button at its right. */
+.phone-step-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.phone-step-row > :first-child {
+  flex: 1;
+  min-width: 0;
+}
+
+.phone-command {
+  margin: var(--space-2) 0;
+  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-3);
+  background: var(--bg-sunken);
+  border-radius: var(--radius-md);
+}
+
+.phone-command code {
+  font: var(--font-item);
+  overflow-wrap: anywhere;
+  /* A click selects all of it. */
+  user-select: all;
+}
+
+.phone-away {
+  gap: var(--space-4);
+  padding: var(--space-5);
+  font: var(--font-item);
+  font-weight: 400;
+  text-wrap: pretty;
+}
+
+.phone-away:focus {
+  outline: none;
+}
+
+.phone-away-title {
+  margin: 0;
+  font: var(--font-item);
+  font-weight: 500;
+}
+
+/* Only as tall as its steps: beside the code they share a row's width. */
+.phone-away .phone-steps {
+  flex: none;
+}
+
+.away-address {
+  margin-top: var(--space-2);
+}
+
+/* The last step ends the card. */
+.phone-steps ol:last-child {
+  margin-bottom: 0;
+}
+
+/* The code is always as long; an address can be anything. */
+.connect-fields {
+  display: grid;
+  grid-template-columns: 1fr 176px;
+  gap: var(--space-3);
+  margin-top: var(--space-3);
+}
+
+.phone-help {
+  gap: var(--space-2);
+}
+
+.phone-help > p {
+  font-weight: 500;
+}
+
+.phone-help ul {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding-left: 18px;
+}
+
+/* Settings' other way to connect a device, under the code. Its words line up with the cards. */
+.connect-type {
+  align-self: flex-start;
+  margin-left: calc(-1 * var(--space-2));
+}
+
+/* ---- Repeating tasks (Repeat.tsx) ---- */
+
+.menu.repeat-picker {
+  width: 312px;
+  padding: var(--space-4);
+}
+
+.repeat {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.repeat-modes > .btn {
+  flex: 1;
+}
+
+.repeat .segmented .btn {
+  padding-inline: var(--space-2);
+}
+
+.repeat .segmented .btn[aria-pressed="true"] {
+  color: var(--accent-strong);
+  background: var(--accent-soft);
+  border-color: var(--accent-border);
+}
+
+.repeat .select-button {
+  padding: 0 var(--space-3);
+  font: var(--font-secondary);
+}
+
+.repeat-every {
+  display: flex;
+  gap: var(--space-2);
+}
+
+.stepper {
+  display: flex;
+  align-items: center;
+  min-height: var(--size-control-sm);
+  border: 1px solid var(--border-control);
+  border-radius: var(--radius-sm);
+}
+
+.stepper button {
+  width: 28px;
+  align-self: stretch;
+  font-size: 18px;
+  color: var(--text-soft);
+  border-radius: var(--radius-sm);
+}
+
+.stepper button:hover {
+  background: var(--border);
+}
+
+.stepper button[aria-disabled="true"] {
+  color: var(--text-subtle);
+  background: none;
+}
+
+.stepper output {
+  min-width: 24px;
+  font: var(--font-secondary);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.weekdays {
+  display: flex;
+  justify-content: space-between;
+}
+
+.weekdays button {
+  width: 32px;
+  height: 32px;
+  font: var(--font-caption);
+  color: var(--text-soft);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-full);
+}
+
+.weekdays button:hover {
+  border-color: var(--text-muted);
+}
+
+.weekdays button[aria-pressed="true"] {
+  font-weight: 600;
+  color: var(--on-accent);
+  background: var(--accent);
+  border-color: var(--accent);
+}
+
+.repeat-next {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.date-day[aria-disabled="true"],
+.date-day[aria-disabled="true"]:hover {
+  color: var(--text-subtle);
+  background: none;
+  opacity: 0.4;
+}
+
+/* The ⋯ button the picker is placed by. */
+.repeat-anchor {
+  display: inline-flex;
+}
+
+.repeat-mark,
+.task-end {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font: var(--font-caption);
+  color: var(--text-muted);
+}
+
+.repeat-mark .icon {
+  width: 16px;
+  height: 16px;
+}
+
+.task-note .repeat-mark {
+  margin-right: var(--space-2);
+  vertical-align: text-bottom;
+}
+
+.task-end {
+  font: var(--font-secondary);
+}

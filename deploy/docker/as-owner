@@ -1,0 +1,6 @@
+#!/bin/sh
+# Runs a command as the user that owns the data. `docker exec` would do it as root, and leave files
+# that the server can't write to.
+umask 077
+[ "$(id -u)" = 0 ] || exec "$@"
+exec setpriv --reuid=node --regid=node --init-groups --inh-caps=-all --no-new-privs "$@"
