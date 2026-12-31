@@ -392,7 +392,11 @@ function Read-PhoneLink([string] $Url) {
 
 # The open page and the app on it. $Apk is the file that should come, or nothing without one.
 function Assert-PhonePage($Phone, [string] $Apk) {
-  $page = Invoke-Api GET $Phone.Page
+  # A PC gets the link to paste, a phone the app. PowerShell says that it's on Windows.
+  $onPc = Invoke-Api GET $Phone.Page
+  Assert-Status $onPc 200 'the page on a PC'
+  Assert $onPc.Text.Contains('id="copy"') 'the page on a PC has no Copy link'
+  $page = Invoke-Api GET $Phone.Page -Headers @{ 'User-Agent' = 'Mozilla/5.0 (Linux; Android 16) Mobile' }
   Assert-Status $page 200 'the page'
   Assert $page.Text.Contains('id="connect"') 'the page has no Connect'
   Assert (-not $page.Text.Contains($Phone.Code)) 'the code is in the page'

@@ -107,21 +107,30 @@ export function copySqlite(modules: string, platform: string): void {
   for (const file of files) cpSync(path.join(from, file), path.join(to, file), { recursive: true });
 }
 
-/** The newest of Visual C++'s files for other programs to bring along, from the build tools here. */
+/** What's in a folder; nothing if it isn't one. */
+function inside(folder: string): string[] {
+  try {
+    return readdirSync(folder).map((name) => path.join(folder, name));
+  } catch {
+    return [];
+  }
+}
+
+/** The newest of Visual C++'s files for other programs to bring along, from any Visual Studio here. */
 function findCrt(name: string): string {
-  const vc = "Microsoft Visual Studio/2022/BuildTools/VC/Redist/MSVC";
-  const redist = path.join(process.env["ProgramFiles(x86)"] ?? "C:/Program Files (x86)", vc);
-  const versions = existsSync(redist) ? readdirSync(redist) : [];
-  const found = versions
-    .filter((version) => /^\d/.test(version))
-    .toSorted((a, b) => b.localeCompare(a, "en", { numeric: true }))
-    .flatMap((version) =>
-      ["Microsoft.VC143.CRT", "Microsoft.VC143.OpenMP"].map((part) =>
-        path.join(redist, version, "x64", part, name),
-      ),
-    )
+  const programs = [process.env["ProgramFiles(x86)"], process.env.ProgramFiles];
+  const found = programs
+    .flatMap((folder) => inside(path.join(folder ?? "C:/Program Files", "Microsoft Visual Studio")))
+    // Its years, then its editions, such as 2022 and BuildTools.
+    .flatMap(inside)
+    .flatMap((edition) => inside(path.join(edition, "VC/Redist/MSVC")))
+    .filter((version) => /^\d/.test(path.basename(version)))
+    .toSorted((a, b) => path.basename(b).localeCompare(path.basename(a), "en", { numeric: true }))
+    .flatMap((version) => inside(path.join(version, "x64")))
+    .filter((part) => /\.(CRT|OpenMP)$/.test(part))
+    .map((part) => path.join(part, name))
     .find((file) => existsSync(file));
-  if (!found) throw new Error(`${name} isn't in ${redist}. See README.md.`);
+  if (!found) throw new Error(`${name} isn't in any Visual Studio here. See README.md.`);
   return found;
 }
 

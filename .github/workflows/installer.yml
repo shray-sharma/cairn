@@ -43,6 +43,7 @@ jobs:
         env:
           WINSW: https://github.com/winsw/winsw/releases/download/v2.12.0/WinSW-x64.exe
           RESTIC: https://github.com/restic/restic/releases/download/v0.20.0/restic_0.20.0_windows_amd64.zip
+          WHISPER: https://github.com/ggml-org/whisper.cpp/releases/download/b5907/whisper-bin-x64.zip
         run: |
           $programs = Join-Path $env:RUNNER_TEMP 'programs'
           $null = New-Item -ItemType Directory $programs
@@ -50,6 +51,10 @@ jobs:
           Invoke-WebRequest $env:RESTIC -OutFile "$env:RUNNER_TEMP\restic.zip"
           Expand-Archive "$env:RUNNER_TEMP\restic.zip" "$env:RUNNER_TEMP\restic"
           Move-Item "$env:RUNNER_TEMP\restic\restic_0.20.0_windows_amd64.exe" "$programs\restic.exe"
+          # Where pack.ts looks for it: next to the repo
+          $voice = Join-Path $env:GITHUB_WORKSPACE '..\cairn-tools\stt\download\whisper-cpu-b5907'
+          $null = New-Item -ItemType Directory $voice
+          Invoke-WebRequest $env:WHISPER -OutFile "$voice\whisper-bin-x64.zip"
 
           # The build checks them again, but here nothing of them has run yet.
           $pack = Get-Content deploy/installer/pack.ts -Raw
@@ -57,6 +62,7 @@ jobs:
             NODE = (Get-Command node).Source
             WINSW = "$programs\winsw.exe"
             RESTIC = "$programs\restic.exe"
+            WHISPER = "$voice\whisper-bin-x64.zip"
           }
           foreach ($name in $files.Keys) {
             if ($pack -notmatch "${name}_SHA256\s*=\s*`"([0-9a-f]{64})`"") {

@@ -148,7 +148,6 @@ function crateParts(): Part[] {
       "metadata",
       "--format-version=1",
       "--locked",
-      "--offline",
       "--filter-platform=x86_64-pc-windows-msvc",
       `--manifest-path=${path.join(root, "apps/desktop/src-tauri/Cargo.toml")}`,
     ],
