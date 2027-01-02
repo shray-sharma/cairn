@@ -86,6 +86,7 @@ describe("GET /api/server", () => {
       extras: { calendar: false, voice: false, key_points: false, unpack: false },
       calendar_available: false,
       can_manage: false,
+      in_container: false,
       phone_app: null,
     });
   });

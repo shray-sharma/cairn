@@ -93,7 +93,7 @@ function main() {
           log,
         })
       : undefined;
-  const { homePort, homeAddress, phoneAppDir } = config;
+  const { homePort, homeAddress, phoneAppDir, webDir } = config;
   const home: HomePort | undefined =
     homePort === undefined
       ? undefined
@@ -141,6 +141,7 @@ function main() {
     homeNetwork: home && (() => home.info()),
     phoneLinks,
     phoneAppDir,
+    webDir,
     name: config.name,
     anyPcManages: config.anyPcManages,
     backups,

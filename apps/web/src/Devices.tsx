@@ -10,7 +10,8 @@ import { useLeaving } from "./motion.tsx";
 import type { Pairing } from "./pairing.ts";
 import { AddButtonRow, FactRow, SettingsGroup, SettingsRow } from "./settings-ui.tsx";
 import { useCanManage } from "./server-info.ts";
-import { addressToType, atHome } from "./server-url.ts";
+import { addressToType, atHome, serverUrlOf } from "./server-url.ts";
+import { THIS_PC_FIRST } from "./shell.ts";
 import { ageLabel } from "./time-text.ts";
 import { Button, CopyButton } from "./ui.tsx";
 
@@ -69,7 +70,7 @@ export function DevicesSettings({ pairing, tailscale }: { pairing: Pairing; tail
               as="li"
               className={leaving.leavingClass(d.id)}
               label={d.name}
-              detail={d.id === pairing.device_id ? "This PC" : seen(d, list.at)}
+              detail={d.id === pairing.device_id ? THIS_PC_FIRST : seen(d, list.at)}
             >
               {d.id !== pairing.device_id && <Remove onRemove={() => remove(d.id)} />}
             </SettingsRow>
@@ -185,7 +186,7 @@ function TypedCode({ address, code }: ToType) {
         title={pcOnly ? "Add a PC" : "Add a device"}
         hint={
           pcOnly
-            ? "In the installer there, tick “My server is on another machine”. Then enter these in Cairn. The code works once, for 10 minutes."
+            ? `In the installer there, tick “My server is on another machine”. Then enter these in Cairn, or only the code at ${serverUrlOf(address)} in a browser. The code works once, for 10 minutes.`
             : "Enter these in Cairn on the new device. On a PC, first tick “My server is on another machine” in the installer. The code works once, for 10 minutes."
         }
       >

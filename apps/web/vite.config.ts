@@ -1,7 +1,7 @@
 import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 
-// Bundled into the Tauri app (apps/desktop), never served by the server.
+// Bundled into the Tauri app (apps/desktop), and served by the server to browsers.
 export default defineConfig({
   plugins: [react()],
   clearScreen: false,

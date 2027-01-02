@@ -336,6 +336,7 @@ export async function install(sys: System, o: InstallOptions): Promise<void> {
           CAIRN_HOME_ON_DEMAND: "1",
           CAIRN_RESTIC_BIN: path.join(dir, "restic.exe"),
           CAIRN_PHONE_APP: path.join(dir, "phone"),
+          CAIRN_WEB: path.join(dir, "web"),
           // Not in every installer. Without it calendars are off, and the server says so in its log.
           CAIRN_GOOGLE_CLIENT: path.join(dir, GOOGLE_CLIENT_FILE),
           // See `revoke` in google-client.ts. "" is as good as not set.

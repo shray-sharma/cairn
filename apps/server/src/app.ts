@@ -15,6 +15,7 @@ import {
   type Backups,
   type ErrorResponse,
   type Leaves,
+  type PairRequest,
   type RouteDef,
   type ServerInfo,
   type SettingsChanges,
@@ -67,6 +68,7 @@ import {
   TimeChanged,
   writeFailure,
 } from "./google.ts";
+import { fromOwnPage, isPrivate, signedIn, signIn, signOut, staySignedIn } from "./http/browser.ts";
 import { isDirect } from "./http/direct.ts";
 import { FailureLimiter } from "./http/failure-limiter.ts";
 import { NO_HOME_NETWORK, type HomeAddresses } from "./home-network.ts";
@@ -109,6 +111,7 @@ import {
 import { isValidTimeZone } from "./time/logical-date.ts";
 import { withProof } from "./tokens.ts";
 import { VERSION } from "./version.ts";
+import { servePages } from "./web-pages.ts";
 import {
   audioFile,
   deleteAudio,
@@ -168,6 +171,8 @@ export type AppDeps = {
   phoneLinks?: PhoneLinks;
   /** The folder with the Android app; without one, phones can't get it here. */
   phoneAppDir?: string;
+  /** The folder with Cairn's pages for a browser; without one, there's only the API. */
+  webDir?: string;
   /** The computer's name; the real one by default. */
   name?: string | undefined;
   /** Any connected desktop app may do what's otherwise only for the one on the server's own PC. */
@@ -231,7 +236,7 @@ const unknownTimeZone = (c: Context, timezone: string) =>
   fail(c, 400, "invalid_request", `Unknown time zone: ${timezone}`);
 
 /**
- * The desktop app on the server's own PC. The recovery key goes to no other: unlike a device's
+ * The desktop app, or a browser, on the server's own PC. The recovery key goes to no other: unlike a device's
  * token, it can't be taken back. In a container that's nobody, and `docker exec cairn key` shows it.
  */
 const onThePc = (c: AppContext) => c.get("device").kind === "desktop" && isDirect(c);
@@ -339,7 +344,8 @@ export function createApp(deps: AppDeps) {
   /** The device that sent a request, or null: no token, a wrong one, or a removed device's. */
   const deviceOf = (c: Context) => {
     const match = /^Bearer\s+(\S+)$/i.exec(c.req.header("Authorization") ?? "");
-    return match?.[1] ? authenticate(db, match[1], now()) : null;
+    const token = match?.[1] ?? signedIn(c)?.token;
+    return token ? authenticate(db, token, now()) : null;
   };
 
   const requireDevice: MiddlewareHandler<Env> = async (c, next) => {
@@ -392,7 +398,8 @@ export function createApp(deps: AppDeps) {
 
   app.get("/openapi.json", (c) => c.json(openApiDocument));
 
-  handle(routes.pair, ({ c, body }) => {
+  /** Trades a code for a device, or answers why not. */
+  const pairWith = (c: Context, body: PairRequest) => {
     const at = now();
     if (pairFailures.isBlocked(at)) {
       log.warn("pairing blocked after repeated failures");
@@ -412,10 +419,38 @@ export function createApp(deps: AppDeps) {
     log.info("device paired", { device_id: result.deviceId, kind: body.kind });
     // So the device that showed the code lists the new one at once.
     changes.add(result.deviceId);
+    return result;
+  };
+
+  handle(routes.pair, ({ c, body }) => {
+    const result = pairWith(c, body);
+    if (result instanceof Response) return result;
     return { device_id: result.deviceId, token: result.token };
   });
 
-  handle(routes.me, ({ c }) => toDevicePayload(c.get("device")));
+  handle(routes.connectBrowser, ({ c, body }) => {
+    if (!fromOwnPage(c)) return fail(c, 403, "other_page", "That's only for Cairn's own pages");
+    if (!isPrivate(c)) {
+      return fail(c, 403, "not_encrypted", "Cairn only opens over an encrypted connection");
+    }
+    const result = pairWith(c, { ...body, kind: "desktop" });
+    if (result instanceof Response) return result;
+    signIn(c, result.token);
+    return { device_id: result.deviceId };
+  });
+
+  handle(routes.disconnectBrowser, ({ c }) => {
+    revokeDevice(db, c.get("device").id, now());
+    log.info("device removed", { device_id: c.get("device").id, by: c.get("device").id });
+    signOut(c);
+    return { deleted: true as const };
+  });
+
+  handle(routes.me, ({ c }) => {
+    // Asked each time Cairn is opened, so a browser that's used stays signed in.
+    if (!c.req.header("Authorization")) staySignedIn(c);
+    return toDevicePayload(c.get("device"));
+  });
 
   handle(routes.listDevices, () => ({ devices: activeDevices(db).map(toDevicePayload) }));
 
@@ -498,6 +533,8 @@ export function createApp(deps: AppDeps) {
     voice_available: deps.voice !== undefined,
     key_points_available: deps.points !== undefined,
     can_manage: canManage(c),
+    // Only there may any PC manage it.
+    in_container: deps.anyPcManages ?? false,
     phone_app: phoneAppPayload(readPhoneApp(deps.phoneAppDir)),
   });
 
@@ -1014,6 +1051,8 @@ export function createApp(deps: AppDeps) {
     }
     return toCheckinPayload(result.row);
   });
+
+  if (deps.webDir) servePages(app, deps.webDir);
 
   return app;
 }

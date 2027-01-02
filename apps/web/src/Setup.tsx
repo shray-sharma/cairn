@@ -42,8 +42,8 @@ import {
   rememberServer,
   useServer,
 } from "./server-info.ts";
+import { inBrowser, serverIsHere, THIS_PC } from "./shell.ts";
 import { ShortcutField, useCaptured, useShortcuts } from "./Shortcuts.tsx";
-import { onServersPc } from "./server-url.ts";
 import { sizeText } from "./sizes.ts";
 import { SLOTS } from "./slots.ts";
 import { clock, fromMinutes, showTime } from "./time-text.ts";
@@ -125,20 +125,28 @@ type StepProps = {
 
 type Step = (props: StepProps) => ReactNode;
 
-/** The first questions, in order. */
-const QUESTIONS: Step[] = [UsualDayStep, CheckinsStep, BreaksStep, BasicsStep];
+/** The first questions, in order. A browser can't tell when a break is due. */
+const QUESTIONS: Step[] = [
+  UsualDayStep,
+  CheckinsStep,
+  ...(inBrowser ? [] : [BreaksStep]),
+  BasicsStep,
+];
+/** A browser has none. */
+const SHORTCUTS: Step[] = inBrowser ? [] : [ShortcutsStep];
 
 /** Every page, in order; the bar at the top has a segment for each. */
 function stepsFor(pairing: Pairing, server: ServerInfo | null): Step[] {
-  if (!canManage(pairing, server)) return [...QUESTIONS, ShortcutsStep];
+  if (!canManage(pairing, server)) return [...QUESTIONS, ...SHORTCUTS];
   const extras = server && canDownload(server);
   return [
     ...QUESTIONS,
     ...(server && canConnectCalendar(server) ? [GoogleStep] : []),
     ...(extras?.voice ? [JournalStep] : []),
     ...(extras?.key_points ? [KeyPointsStep] : []),
-    ShortcutsStep,
-    BackupsStep,
+    ...SHORTCUTS,
+    // On a server from the installer, the app there picks the folder.
+    ...(inBrowser && !server?.in_container ? [] : [BackupsStep]),
     PhoneStep,
   ];
 }
@@ -260,7 +268,7 @@ function SetupPage({
 const focusIt = (el: HTMLElement | null) => el?.focus();
 
 /** What Cairn runs on, at the start of a sentence. */
-const machine = ({ server_url }: Pairing) => (onServersPc(server_url) ? "This PC" : "Your server");
+const machine = ({ server_url }: Pairing) => (serverIsHere(server_url) ? "This PC" : "Your server");
 
 function UsualDayStep({ pairing, answers, change, next, nextLabel }: StepProps) {
   const { wake, bed, timezone } = answers;
@@ -269,7 +277,7 @@ function UsualDayStep({ pairing, answers, change, next, nextLabel }: StepProps) 
     <SetupPage
       title="Your usual day"
       note={
-        onServersPc(pairing.server_url)
+        serverIsHere(pairing.server_url)
           ? "Cairn runs on this PC. What you write stays here and on your phone."
           : "What you write stays on your server and your devices."
       }
@@ -297,7 +305,7 @@ function UsualDayStep({ pairing, answers, change, next, nextLabel }: StepProps) 
         <PickRow
           id={`${id}zone`}
           label="Time zone"
-          detail={timezone === localZone() ? "From this PC" : undefined}
+          detail={timezone === localZone() ? `From ${THIS_PC}` : undefined}
         >
           <SearchSelect
             id={`${id}zone`}
@@ -357,10 +365,25 @@ function pictured(slot: Slot, time: string): CheckinContext {
   };
 }
 
+function StartWithWindows() {
+  const autostart = useAutostart();
+  return (
+    <div>
+      <Switch
+        label="Start Cairn with Windows"
+        detail="Check-ins on this PC need it running."
+        checked={autostart.enabled ?? false}
+        disabled={autostart.enabled === null}
+        onChange={autostart.set}
+      />
+      {autostart.error && <p className="error">{autostart.error}</p>}
+    </div>
+  );
+}
+
 function CheckinsStep({ answers, change, next, nextLabel }: StepProps) {
   const { on } = answers;
   const times = timesOf(answers);
-  const autostart = useAutostart();
   // With every one off, the morning's still shows what they'd be.
   const shown = SLOTS.find(([slot]) => on[slot])?.[0] ?? "morning";
   return (
@@ -368,23 +391,14 @@ function CheckinsStep({ answers, change, next, nextLabel }: StepProps) {
       title="Check-ins"
       footer={
         <>
-          <div>
-            <Switch
-              label="Start Cairn with Windows"
-              detail="Check-ins on this PC need it running."
-              checked={autostart.enabled ?? false}
-              disabled={autostart.enabled === null}
-              onChange={autostart.set}
-            />
-            {autostart.error && <p className="error">{autostart.error}</p>}
-          </div>
+          {!inBrowser && <StartWithWindows />}
           <NextButton label={nextLabel} onClick={() => next()} />
         </>
       }
     >
       <div className="setup-box setup-example">
         <div>
-          <p>This appears in the corner at the times below.</p>
+          <p>This appears {inBrowser ? "in Cairn" : "in the corner"} at the times below.</p>
           {shown !== "late_night" && <p>Click a face to answer.</p>}
         </div>
         {/* The real check-in, but only to look at: the text beside it says what it is. */}
@@ -750,7 +764,7 @@ function ShortcutsStep({ next, nextLabel }: StepProps) {
 
 /** The one folder for backups on a server in a container, null for any; undefined until it's known. */
 function useOnlyFolder(pairing: Pairing): OnlyFolder | null | undefined {
-  const onThisPc = onServersPc(pairing.server_url);
+  const onThisPc = serverIsHere(pairing.server_url);
   const [only, setOnly] = useState<OnlyFolder | null>();
   const known = onThisPc || only !== undefined;
   useEffect(() => {
@@ -765,7 +779,7 @@ function useOnlyFolder(pairing: Pairing): OnlyFolder | null | undefined {
 
 function BackupsStep(props: StepProps) {
   const only = useOnlyFolder(props.pairing);
-  if (only === null && !onServersPc(props.pairing.server_url)) {
+  if (only === null && !serverIsHere(props.pairing.server_url)) {
     return (
       <SetupPage
         title="Backups"

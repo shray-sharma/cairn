@@ -43,7 +43,7 @@ pnpm hooks:install
 
 - `packages/shared`: zod schemas and the route registry; `openapi.json` is generated from them
 - `apps/server`: Hono API, SQLite via Drizzle, migrations in `drizzle/`
-- `apps/web`: the desktop UI (React + Vite), bundled into the Tauri app
+- `apps/web`: the UI (React + Vite), bundled into the Tauri app and served to browsers
 - `apps/desktop`: the Tauri 2 shell (`src-tauri/`): window, tray, Credential Manager
 - `apps/android`: the Android app (Kotlin + Compose, Gradle). API models are generated from `openapi.json` at build time
 - `deploy/`: the installer (`deploy/installer/`), the Docker image (`deploy/docker/`), a Windows service that runs from the source (`deploy/windows/`) and Tailscale setup (`deploy/tailscale.md`)

@@ -44,6 +44,11 @@ export type Config = {
    * one. By default where `pnpm installer` leaves it; a deploy copies it along.
    */
   phoneAppDir: string;
+  /**
+   * The folder with Cairn's pages for a browser. By default where `pnpm --filter @cairn/web build`
+   * leaves them.
+   */
+  webDir: string;
   /** Origins allowed to call the API from a browser context (the Tauri app). */
   corsOrigins: string[];
   /** Google OAuth client ("Desktop app" type); Calendar is off without it. */
@@ -158,6 +163,7 @@ export function loadConfig(
       ? { folder: backupDir, name: env.CAIRN_BACKUP_NAME?.trim() || backupDir }
       : undefined,
     phoneAppDir: path.resolve(env.CAIRN_PHONE_APP || path.join(repoRoot, "dist", "phone")),
+    webDir: path.resolve(env.CAIRN_WEB || path.join(repoRoot, "apps", "web", "dist")),
     corsOrigins: (env.CAIRN_CORS_ORIGINS ?? defaultOrigins.join(","))
       .split(",")
       .map((origin) => origin.trim())

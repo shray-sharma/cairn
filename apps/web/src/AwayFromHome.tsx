@@ -5,7 +5,8 @@ import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { ApiError, getHomeNetwork, listDevices, setTailscale } from "./api.ts";
 import { getTailscale, serverAnswersAt, tailscaleHere, type Tailscale } from "./desktop.ts";
 import type { Pairing } from "./pairing.ts";
-import { normalizeServerUrl, onServersPc, viaTailscale } from "./server-url.ts";
+import { normalizeServerUrl, viaTailscale } from "./server-url.ts";
+import { inBrowser, serverIsHere } from "./shell.ts";
 import { Button, Command, ListRow, RowList, TextInput } from "./ui.tsx";
 import { whileVisible } from "./while-visible.ts";
 
@@ -24,7 +25,7 @@ async function lookFor(
   known: string | null,
   signal: AbortSignal,
 ): Promise<{ here: Tailscale | null; saved?: string | null }> {
-  if (!onServersPc(pairing.server_url)) {
+  if (!serverIsHere(pairing.server_url)) {
     // It's served on another machine, so here is only whether there's Tailscale at all.
     return { here: await tailscaleHere(CONTAINERS_PORT).catch(() => null) };
   }
@@ -113,7 +114,7 @@ export function useAwayFromHome(pairing: Pairing, on = true) {
     open,
     error,
     /** The server is this PC. */
-    onThisPc: onServersPc(pairing.server_url),
+    onThisPc: serverIsHere(pairing.server_url),
     port: portOf(pairing),
     start: () => setOpen(true),
     enter,
@@ -234,7 +235,11 @@ function StepsElsewhere({ away: { here, enter }, size }: StepsProps) {
       <h3 className="phone-away-title">Sync away from home too</h3>
       <div className="phone-steps">
         <ol>
-          <InstallTailscale on="the server, this PC and the phone" here={here} size={size}>
+          <InstallTailscale
+            on={`the server, this ${inBrowser ? "computer" : "PC"} and the phone`}
+            here={here}
+            size={size}
+          >
             <p className="hint">Keep it turned on. {ONE_VPN}</p>
           </InstallTailscale>
           <li>

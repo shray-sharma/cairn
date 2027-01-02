@@ -357,6 +357,39 @@ describe("claim", () => {
     expect(events.map((e) => e.kind)).toContain("checkin_handoff");
   });
 
+  it("is held again by the device that let go of it, if it asks first", async () => {
+    const { clock, desktop, phone } = await setup();
+    clock.set(MORNING);
+    const claim = async (device: typeof phone) =>
+      ClaimResponse.parse(await (await device.call("POST", "/api/checkins/claim", morning)).json());
+    const { checkin } = await claim(desktop);
+    await desktop.call("POST", `/api/checkins/${checkin.id}/release`);
+    expect(await claim(desktop)).toMatchObject({ claimed: true, checkin: { released_at: null } });
+    expect((await claim(phone)).claimed).toBe(false);
+  });
+
+  it("moves on from a PC that isn't heard from any more", async () => {
+    const { clock, desktop, phone } = await setup();
+    clock.set(MORNING);
+    const claim = async (device: typeof phone) =>
+      ClaimResponse.parse(await (await device.call("POST", "/api/checkins/claim", morning)).json());
+    await claim(desktop);
+    // It waits for changes, so it's on.
+    for (let i = 0; i < 4; i++) {
+      clock.advance(MIN);
+      await desktop.call("GET", "/api/devices/me");
+    }
+    expect((await claim(phone)).claimed).toBe(false);
+    clock.advance(4 * MIN);
+    expect(await claim(phone)).toMatchObject({
+      claimed: true,
+      checkin: { delivered_to: phone.id },
+    });
+    // A phone is quiet between its syncs, and keeps the one it asks.
+    clock.advance(10 * MIN);
+    expect((await claim(desktop)).claimed).toBe(false);
+  });
+
   it("frees a removed device's check-in for the next one", async () => {
     const { clock, desktop, phone } = await setup();
     clock.set(MORNING);

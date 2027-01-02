@@ -7,7 +7,7 @@ import { ApiError, downloadExtra, listExtras, removeExtra } from "./api.ts";
 import { announceDataChanged } from "./desktop.ts";
 import { useSaved } from "./hooks.ts";
 import type { Pairing } from "./pairing.ts";
-import { onServersPc } from "./server-url.ts";
+import { serverIsHere } from "./shell.ts";
 import { FactRow, SettingsGroup, SettingsText, StatusHead } from "./settings-ui.tsx";
 import { progressText, sizeText } from "./sizes.ts";
 import { Button, ListIcon, MicIcon, ProgressBar } from "./ui.tsx";
@@ -70,7 +70,7 @@ export function useExtraDownloads(pairing: Pairing) {
     /** The server is being asked. */
     busy,
     /** The server is this PC. */
-    here: onServersPc(pairing.server_url),
+    here: serverIsHere(pairing.server_url),
     /** Starts it, or goes on with it. */
     download: () => send(downloadExtra, id, "Couldn't start the download"),
     /** Stops the download, or turns it off. What was downloaded is deleted. */

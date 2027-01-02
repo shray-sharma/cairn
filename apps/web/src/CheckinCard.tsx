@@ -11,18 +11,12 @@ import {
 } from "./desktop.ts";
 import { loadPairing } from "./pairing.ts";
 import { useExtras } from "./server-info.ts";
+import { QUESTIONS } from "./slots.ts";
 import { Button, Chip, Chips, Faces, levelWord, MOOD_WORDS } from "./ui.tsx";
 import { Collapse } from "./motion.tsx";
 import { EMPTY_NOTE, keepsRecording, VoiceNote, type NoteValue } from "./VoiceNote.tsx";
 import { clock } from "./time-text.ts";
 import { useUnsaved } from "./unsaved.ts";
-
-const QUESTIONS: Record<Slot, string> = {
-  morning: "How's the morning?",
-  afternoon: "How's the afternoon?",
-  evening: "How's the evening?",
-  late_night: "Do you actually want to be up?",
-};
 
 /** A mood check-in answered after its window: it asks about then, not now. */
 const PAST_QUESTIONS: Partial<Record<Slot, string>> = {
@@ -108,10 +102,12 @@ export function CheckinCard({
   const lingering = useRef(false);
   const hovered = useRef(false);
   const inJournal = useRef(false);
+  /** The last answer didn't arrive: the card stays, and says so. */
+  const unsaved = useRef(false);
   const restartLinger = () => {
     lingering.current = true;
     clearTimeout(linger.current);
-    if (hovered.current || inJournal.current) return;
+    if (hovered.current || inJournal.current || unsaved.current) return;
     linger.current = setTimeout(finish, basics.length > 0 || journal ? LINGER_MS : LINGER_SHORT_MS);
   };
   const interacted = () => {
@@ -163,8 +159,14 @@ export function CheckinCard({
       onAnswered?.();
       await answerCheckin(body, false);
       setError(null);
+      if (unsaved.current) {
+        unsaved.current = false;
+        interacted();
+      }
       if (finished) finish();
     } catch (err) {
+      unsaved.current = true;
+      clearTimeout(linger.current);
       setError(`Couldn't save: ${String(err)}`);
     }
   };
@@ -183,11 +185,20 @@ export function CheckinCard({
   const toggleBasic = (id: string, on: boolean) => {
     setTicked((t) => (on ? [...t, id] : t.filter((x) => x !== id)));
     if (mood !== null && note === null) restartLinger();
-    void logBasic(id, {
+    logBasic(id, {
       logical_date: ctx.slot.logical_date,
       done: on,
       at: new Date().toISOString(),
-    });
+    }).then(
+      () => {
+        if (!unsaved.current) setError(null);
+      },
+      // Only in a browser: the app sends it when it can.
+      (err: unknown) => {
+        setTicked((t) => (on ? t.filter((x) => x !== id) : [...t, id]));
+        setError(`Couldn't save: ${String(err)}`);
+      },
+    );
   };
 
   return (

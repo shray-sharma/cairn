@@ -111,7 +111,7 @@ function run(conn: Connection, command: string, arg: string | undefined): number
       return 0;
     }
     case "pair": {
-      const { homeAddress, homePort, serverDir } = loadConfig();
+      const { homeAddress, homePort, port, serverDir } = loadConfig();
       if (!homeAddress || !homePort) {
         console.error("CAIRN_ADDRESS isn't set: this machine's address on your home network.");
         return 1;
@@ -119,9 +119,13 @@ function run(conn: Connection, command: string, arg: string | undefined): number
       const { sha256 } = loadCertificate(serverDir, now);
       const { code } = createPairingCode(db, now);
       const link = waysIn(homeAddress, { port: homePort, sha256 }, code);
-      console.log(`On a PC, paste this link into Cairn:\n\n  ${link.url}\n`);
+      const here = `http://localhost:${port}/#${link.code}`;
+      console.log(`In a browser on this machine, open this:\n\n  ${here}\n`);
+      console.log(
+        `On another computer, open this, or paste it into Cairn for Windows:\n\n  ${link.url}\n`,
+      );
       console.log(`On a phone, scan this:\n\n${qrCode(link.url)}\n`);
-      console.log(`Or enter the address ${link.address} and the code ${link.code}.`);
+      console.log(`Or type the code ${link.code}.`);
       console.log("It works once, for 10 minutes.");
       return 0;
     }

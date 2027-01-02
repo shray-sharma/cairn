@@ -9,7 +9,7 @@ import {
   pauseReminders,
   trayAction,
 } from "./desktop.ts";
-import { useSendKept } from "./journal-upload.ts";
+import { sendKept } from "./journal-upload.ts";
 import { keysFor, useShortcuts } from "./Shortcuts.tsx";
 
 const PAUSE_MINUTES = 60;
@@ -18,7 +18,8 @@ export function TrayPanel() {
   const [glanceSeen, setGlanceSeen] = useState(false);
   const [paused, setPaused] = useState(false);
   const root = useRef<HTMLDivElement>(null);
-  useSendKept();
+  // Here, because this window is loaded whenever Cairn is running.
+  useEffect(sendKept, []);
   const shortcuts = useShortcuts();
 
   // The labels follow what's true each time the panel comes up.

@@ -1,13 +1,16 @@
 import {
   ErrorResponse,
   routes,
+  type AnswerRequest,
   type BackupsInput,
   type BasicChanges,
   type BasicInput,
+  type BasicLogRequest,
   type CalendarChanges,
   type CalendarClient,
   type CaptureItem,
   type CaptureRequest,
+  type ClaimRequest,
   type EventInput,
   type ExtraId,
   type GameInput,
@@ -26,6 +29,7 @@ import {
 import type { z } from "zod";
 import { serverFile, serverRequest } from "./desktop.ts";
 import { onServersPc, viaTailscale } from "./server-url.ts";
+import { emit, inBrowser } from "./shell.ts";
 
 /** A request failed. `status` is 0 when the server couldn't be reached at all. */
 export class ApiError extends Error {
@@ -52,22 +56,35 @@ export function fillPath(path: string, params: Record<string, string> = {}): str
  * This window may ask a server on this PC, or in Tailscale, itself. The shell asks any other: at
  * home the server has a certificate that no browser accepts.
  */
-const viaShell = (serverUrl: string) => !onServersPc(serverUrl) && !viaTailscale(serverUrl);
+const viaShell = (serverUrl: string) =>
+  !inBrowser && !onServersPc(serverUrl) && !viaTailscale(serverUrl);
+
+/** In the app, each request says who it's from. In a browser, the cookie does. */
+const signedBy = ({ token }: Auth): Record<string, string> =>
+  inBrowser ? {} : { Authorization: `Bearer ${token}` };
+
+/** These answer 401 to a browser that isn't connected, and whoever asks sees to that. */
+const ABOUT_THE_SIGN_IN: string[] = [routes.me.path, routes.connectBrowser.path];
 
 type Reply = { status: number; body: string };
 
 async function ask(
-  { server_url, token }: Auth,
+  auth: Auth,
   method: string,
   path: string,
   body: string | undefined,
   timeoutMs: number,
 ): Promise<Reply> {
+  const { server_url } = auth;
   if (viaShell(server_url)) return serverRequest(method, path, body, timeoutMs);
-  const headers: Record<string, string> = { Authorization: `Bearer ${token}` };
+  const headers = signedBy(auth);
   if (body !== undefined) headers["Content-Type"] = "application/json";
   const signal = AbortSignal.timeout(timeoutMs);
   const res = await fetch(`${server_url}${path}`, { method, headers, body, signal });
+  // Removed on another device. The app's shell notices that by itself.
+  if (inBrowser && res.status === 401 && !ABOUT_THE_SIGN_IN.includes(path)) {
+    void emit("pairing-changed");
+  }
   return { status: res.status, body: await res.text() };
 }
 
@@ -121,9 +138,33 @@ async function call<R extends RouteDef>(
   return route.response.parse(json) as z.output<R["response"]>;
 }
 
-type Auth = { server_url: string; token: string };
+export type Auth = { server_url: string; token: string };
 
 export const getMe = (p: Auth) => call(p, routes.me);
+
+/** Connects this browser. The answer's cookie is the sign-in. */
+export const connectBrowser = (p: Auth, code: string, name: string) =>
+  call(p, routes.connectBrowser, { body: { code, name } });
+
+/** Takes this browser off the server's list, and its sign-in with it. */
+export const disconnectBrowser = (p: Auth) => call(p, routes.disconnectBrowser);
+
+/** Waits for another device to change something, 25 s at most. */
+export const getChanges = (p: Auth, since: string) =>
+  call(p, routes.changes, { query: { since }, timeoutMs: 40_000 });
+
+export const getSchedule = (p: Auth) => call(p, routes.schedule);
+
+export const claimCheckin = (p: Auth, body: ClaimRequest) => call(p, routes.claimCheckin, { body });
+
+export const answerCheckin = (p: Auth, body: AnswerRequest) =>
+  call(p, routes.answerCheckin, { body });
+
+export const releaseCheckin = (p: Auth, id: string) =>
+  call(p, routes.releaseCheckin, { params: { id } });
+
+export const logBasic = (p: Auth, id: string, body: BasicLogRequest) =>
+  call(p, routes.logBasic, { params: { id }, body });
 
 /** What the server has set up. One from before M18 answers 404. */
 export const getServer = (p: Auth, timeoutMs: number) => call(p, routes.serverInfo, { timeoutMs });
@@ -264,7 +305,7 @@ export async function fetchAudio(p: Auth, id: string): Promise<Blob> {
   let res: Response;
   try {
     res = await fetch(`${p.server_url}${path}`, {
-      headers: { Authorization: `Bearer ${p.token}` },
+      headers: signedBy(p),
       signal: AbortSignal.timeout(30_000),
     });
   } catch (err) {

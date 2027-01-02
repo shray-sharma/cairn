@@ -6,7 +6,8 @@ import { ApiError, createPhoneLink, listDevices } from "./api.ts";
 import { openNetworkSettings, phoneNetwork } from "./desktop.ts";
 import type { Pairing } from "./pairing.ts";
 import { qrPath } from "./qr.ts";
-import { firewallHint, onServersPc } from "./server-url.ts";
+import { firewallHint } from "./server-url.ts";
+import { serverIsHere } from "./shell.ts";
 import { Button, ListRow, RowList } from "./ui.tsx";
 import { whileVisible } from "./while-visible.ts";
 
@@ -45,7 +46,7 @@ export function usePhoneLink(pairing: Pairing, onConnected?: () => void) {
   const { at } = state;
   const opening = at === "checking" || at === "public" || at === "no_network" || at === "making";
   const waiting = at === "waiting" ? state : null;
-  const onThisPc = onServersPc(pairing.server_url);
+  const onThisPc = serverIsHere(pairing.server_url);
 
   useEffect(() => {
     if (!opening) return;

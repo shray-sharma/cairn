@@ -3,7 +3,7 @@
 import { cpSync, existsSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { imageLicenses } from "../installer/licenses.ts";
-import { bundle, copyMigrations, copySqlite, root } from "../installer/pack.ts";
+import { buildPages, bundle, copyMigrations, copySqlite, root } from "../installer/pack.ts";
 
 const to = process.argv[2];
 if (!to) throw new Error("Usage: node deploy/docker/pack.ts <folder>");
@@ -12,6 +12,7 @@ const dist = path.join(to, "app", "dist");
 await bundle(dist);
 copySqlite(path.join(dist, "node_modules"), `linux-${process.arch}`);
 copyMigrations(path.join(to, "drizzle"));
+buildPages(path.join(to, "web"));
 
 // The Android app, for phones to get it from the server. Only there after `pnpm installer`.
 const phone = path.join(root, "dist", "phone");

@@ -20,7 +20,8 @@ import { announceDataChanged, openGoogleClientHelp, openSignIn, waitForGoogle } 
 import { useSaved } from "./hooks.ts";
 import type { Pairing } from "./pairing.ts";
 import { useCanManage, useServer } from "./server-info.ts";
-import { onServersPc } from "./server-url.ts";
+import { googlePort, onServersMachine, passOn } from "./browser/google.ts";
+import { inBrowser, serverIsHere } from "./shell.ts";
 import { SettingsGroup, SettingsRow, StatusHead } from "./settings-ui.tsx";
 import {
   Button,
@@ -53,7 +54,7 @@ const fresh = (status: CalendarStatus): CalendarStatus => ({
 export function useGoogleCalendar(pairing: Pairing) {
   const { value: status, error, change, answered, refresh } = useSaved(pairing, getCalendar);
   const server = useServer(pairing.device_id);
-  const onThisPc = onServersPc(pairing.server_url);
+  const onThisPc = serverIsHere(pairing.server_url);
   const manages = useCanManage(pairing);
   /** The browser is open at Google. */
   const [waiting, setWaiting] = useState(false);
@@ -87,7 +88,7 @@ export function useGoogleCalendar(pairing: Pairing) {
     try {
       const { auth_url } = await connectCalendar(
         pairing,
-        onThisPc ? undefined : await waitForGoogle(),
+        inBrowser ? googlePort() : onThisPc ? undefined : await waitForGoogle(),
       );
       await openSignIn(auth_url);
       answered(fresh);
@@ -101,6 +102,13 @@ export function useGoogleCalendar(pairing: Pairing) {
           : "Couldn't open Google's sign-in",
       );
     }
+  };
+
+  /** With the address of the page that Google couldn't open. Resolves to what's wrong, or null. */
+  const finish = async (address: string): Promise<string | null> => {
+    const problem = await passOn(address);
+    if (!problem) refresh();
+    return problem;
   };
 
   /** Resolves to what's wrong, or null. */
@@ -158,6 +166,8 @@ export function useGoogleCalendar(pairing: Pairing) {
     /** The server's name, for another PC. */
     server: server?.name || "the server's PC",
     connect: () => void connect(),
+    /** Only in a browser on another machine than the server. */
+    finish: inBrowser && !onServersMachine() ? finish : null,
     enterClient,
     disconnect,
     save,
@@ -190,6 +200,7 @@ export function GoogleCalendar({ google, size }: { google: Google; size: "md" | 
           !signedIn &&
           manages && <WhatGoogleShows onThisPc={google.onThisPc} />
         )}
+        {google.finish && google.waiting && <FinishGoogle size={size} onFinish={google.finish} />}
         {status.client_entered && !signedIn && manages && !changing && (
           <SettingsRow label="Google client" detail="Your own">
             <Button kind="quiet" size={size} onClick={() => setChanging(true)}>
@@ -245,7 +256,7 @@ function GoogleHead({
       "Connected"
     )
   ) : waiting ? (
-    "Finish signing in in your browser."
+    `Finish signing in in ${inBrowser ? "the other tab" : "your browser"}.`
   ) : expired ? (
     <span className="error">Google sign-in expired</span>
   ) : status.configured ? (
@@ -371,6 +382,48 @@ function GoogleClientForm({
           disabled={busy || !id.trim() || !secret.trim()}
         >
           Save
+        </Button>
+      </div>
+    </form>
+  );
+}
+
+/** Google sends the browser to its own machine, where nothing answers: this takes it the rest of the way. */
+function FinishGoogle({
+  size,
+  onFinish,
+}: {
+  size: "md" | "touch";
+  onFinish: (address: string) => Promise<string | null>;
+}) {
+  const [address, setAddress] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const finish = async (e: FormEvent) => {
+    e.preventDefault();
+    setBusy(true);
+    setError(await onFinish(address));
+    setBusy(false);
+  };
+  return (
+    <form className="google-client" onSubmit={(e) => void finish(e)}>
+      <p>At the end, a page opens that can't load. Copy its address and paste it here.</p>
+      <Field label="Address">
+        <TextInput
+          value={address}
+          onChange={(e) => {
+            setAddress(e.target.value);
+            setError(null);
+          }}
+          placeholder={`http://127.0.0.1:${googlePort()}/…`}
+          spellCheck={false}
+          autoComplete="off"
+        />
+      </Field>
+      {error && <p className="error">{error}</p>}
+      <div className="google-client-actions is-end">
+        <Button kind="primary" size={size} type="submit" disabled={busy || !address.trim()}>
+          Finish
         </Button>
       </div>
     </form>

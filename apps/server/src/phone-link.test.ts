@@ -22,7 +22,7 @@ import { createPairingCode } from "./devices.ts";
 import { HomePort, serveHomeNetwork } from "./home-network.ts";
 import { readPhoneApp } from "./phone-app.ts";
 import { chooseAddress, PhoneLinks, waysIn } from "./phone-link.ts";
-import { COPY_SCRIPT, openPage, phonePageListener, SCRIPT } from "./phone-page.ts";
+import { COMPUTER_SCRIPT, openPage, phonePageListener, SCRIPT } from "./phone-page.ts";
 import { withProof } from "./tokens.ts";
 import { testConnection } from "./test-helpers.ts";
 
@@ -464,22 +464,33 @@ describe("the page", () => {
     expect(page).not.toMatch(/ style=| on\w+=|https?:\/\/[a-z]/i);
   });
 
-  it("shows a PC's browser the link to copy, and says where a container's comes from", async () => {
+  it("opens Cairn in a computer's browser, and says where a container's link comes from", async () => {
     const s = setup({ inContainer: true, phoneAppDir: appFolder() });
     await vi.waitFor(() => expect(s.home.listening()).not.toBeNull());
     const url = `http://127.0.0.1:${s.home.listening()?.port}/`;
     expect(text(await request(url))).toContain("Run <b>docker exec cairn pair</b> on the server");
 
     await s.link(await s.join("desktop"));
-    const on = async (system: string) => {
+    const on = async (system: string, search = "") => {
       const headers = { "User-Agent": `Mozilla/5.0 (${system}) AppleWebKit/537.36` };
-      return text(await request(url, { headers }));
+      return text(await request(`${url}${search}`, { headers }));
     };
-    const pc = await on("Windows NT 10.0; Win64; x64");
-    expect(pc).toContain(`Connect to ${NAME}`);
-    expect(pc).toContain(COPY_SCRIPT);
-    expect(pc).not.toContain("Download");
+    const linux = "X11; Linux x86_64";
+    for (const system of [
+      "Windows NT 10.0; Win64; x64",
+      linux,
+      "Macintosh; Intel Mac OS X 10_15",
+    ]) {
+      const page = await on(system);
+      expect(page).toContain(`Connect to ${NAME}`);
+      expect(page).toContain(COMPUTER_SCRIPT);
+      expect(page).toContain("In this browser");
+      expect(page).not.toContain("Download");
+    }
     expect(await on("Linux; Android 14; K")).toContain("Download");
+    // An Android browser that asks for the desktop version.
+    expect(await on(linux, "?phone")).toContain("Download");
+    expect(await on(linux, "?no-app")).toContain("Download");
   });
 
   it("shows any PC name as it is", () => {
@@ -544,6 +555,35 @@ function browser(kept: Record<string, string>, search = "", hash = `#K7QM4XRT.${
     },
   };
 }
+
+describe("the page on a computer", () => {
+  const HASH = `#K7QM4XRT.${"a".repeat(43)}`;
+  /** Where it goes by itself, and where its button goes. */
+  const open = (userAgent: string, mouse: boolean) => {
+    const button = { href: "" };
+    const replace = vi.fn<(url: string) => void>();
+    const location = { hash: HASH, host: "192.168.1.20:4182", replace };
+    runInNewContext(COMPUTER_SCRIPT, {
+      location,
+      navigator: { userAgent },
+      matchMedia: () => ({ matches: mouse }),
+      document: { getElementById: () => Object.assign(button, { addEventListener: () => {} }) },
+      addEventListener: () => {},
+    });
+    return { link: button.href, sentTo: replace.mock.calls.flat() };
+  };
+
+  it("opens the same link, encrypted", () => {
+    const linux = open("X11; Linux x86_64", true);
+    expect(linux).toEqual({ link: `https://192.168.1.20:4182/${HASH}`, sentTo: [] });
+  });
+
+  it("is the phone's for an Android browser that says it's Linux", () => {
+    expect(open("X11; Linux x86_64", false).sentTo).toEqual([`/?phone${HASH}`]);
+    // An iPad, which says it's a Mac.
+    expect(open("Macintosh; Intel Mac OS X 10_15_7", false).sentTo).toEqual([]);
+  });
+});
 
 describe("the page's next step", () => {
   it("is Connect once someone comes back from the download", () => {

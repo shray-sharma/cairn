@@ -56,6 +56,11 @@ export const ServerInfo = z
      * the first.
      */
     can_manage: z.boolean().optional(),
+    /**
+     * It runs in a container, which someone updates by hand: no installer does. Missing from servers
+     * before 1.7.
+     */
+    in_container: z.boolean().optional(),
     phone_app: PhoneApp.nullable(),
   })
   .meta({ id: "ServerInfo" });

@@ -2116,6 +2116,10 @@ body.popup-night {
   gap: var(--space-2);
 }
 
+.google-client-actions.is-end {
+  justify-content: flex-end;
+}
+
 /* It has no box: its words line up with the fields. Save is at the right. */
 .google-client-help {
   margin-right: auto;
@@ -3310,6 +3314,56 @@ body.capture-body {
 .btn-primary.is-done:disabled {
   color: var(--on-accent);
   background: var(--accent);
+}
+
+/* ---- Capture and the journal in a browser (SPEC 4.18) ---- */
+
+/* Under the icons that open them, over whatever page is there. */
+.panels {
+  position: fixed;
+  top: calc(var(--space-6) + var(--space-8) + var(--space-2));
+  right: max(var(--space-8), calc((100vw - 1920px) / 2 + var(--space-8)));
+  z-index: 5;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: var(--space-4);
+  max-height: calc(100vh - 80px);
+  max-width: calc(100vw - 2 * var(--space-4));
+  pointer-events: none;
+}
+
+.panel {
+  flex-shrink: 0;
+  max-width: 100%;
+  border: 0;
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-popup);
+  color-scheme: dark;
+  pointer-events: auto;
+  visibility: hidden;
+}
+
+.panel.is-ready {
+  visibility: visible;
+}
+
+/* Capture grows with what's in it, and scrolls inside when there's no room. */
+.panel:last-child {
+  flex-shrink: 1;
+}
+
+/* Opened as a whole tab, by a shortcut. */
+.in-browser .glance {
+  max-width: 480px;
+  margin-inline: auto;
+}
+
+.glance .panels {
+  top: var(--space-8);
+  right: var(--space-2);
+  max-width: calc(100vw - 2 * var(--space-2));
 }
 
 /* ---- Glance window (SPEC 4.9) ---- */

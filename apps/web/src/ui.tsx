@@ -785,6 +785,16 @@ export function AppWindowIcon() {
   );
 }
 
+/** Lucide "picture-in-picture-2" (ISC license, lucide.dev): Glance's small window. */
+export function GlanceIcon() {
+  return (
+    <svg {...stroke}>
+      <path d="M21 9V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v10c0 1.1.9 2 2 2h4" />
+      <rect width="10" height="7" x="12" y="13" rx="2" />
+    </svg>
+  );
+}
+
 /** Lucide "x" (ISC license, lucide.dev): hide a window. */
 export function XIcon() {
   return (

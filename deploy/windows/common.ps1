@@ -301,6 +301,16 @@ function Publish-App([string] $Target) {
 
   Push-Location $Target
   try {
+    # Cairn's pages for a browser. What builds them doesn't stay.
+    Invoke-Checked 'pnpm install' {
+      pnpm install --frozen-lockfile --ignore-scripts --filter '@cairn/web...'
+    }
+    Invoke-Checked 'the pages' { pnpm --filter '@cairn/web' build --logLevel warn }
+    foreach ($folder in 'node_modules', 'apps\web\node_modules', 'packages\shared\node_modules') {
+      $modules = Join-Path $Target $folder
+      if (Test-Path -LiteralPath $modules) { Remove-Item -LiteralPath $modules -Recurse -Force }
+    }
+
     # Copy, don't hard-link: a hard link to the store (in the user profile) keeps the store's
     # permissions, which the service account can't read.
     Invoke-Checked 'pnpm install' {

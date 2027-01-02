@@ -1,7 +1,8 @@
 import { ServerInfo } from "@cairn/shared";
 import { describe, expect, it } from "vitest";
 import type { Pairing } from "./pairing.ts";
-import { newer, serverUpdate } from "./Updates.tsx";
+import { serverUpdate } from "./Updates.tsx";
+import { newer } from "./versions.ts";
 
 const pairing = (server_url: string): Pairing => ({ server_url, device_id: "d", token: "t" });
 const elsewhere = pairing("https://192.168.1.50:4182");

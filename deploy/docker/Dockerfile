@@ -23,7 +23,6 @@ COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY packages/shared/package.json packages/shared/
 COPY apps/server/package.json apps/server/
 COPY apps/web/package.json apps/web/
-# apps/web only for the bundler that Vite brings along.
 RUN npm install --global "$(node -p 'require("./package.json").packageManager')" \
   && pnpm install --frozen-lockfile --ignore-scripts
 COPY . .
@@ -56,13 +55,14 @@ ENV NODE_ENV=production \
   CAIRN_BACKUP_DIR=/backups \
   CAIRN_ANY_PC_MANAGES=1 \
   CAIRN_PHONE_APP=/cairn/phone \
+  CAIRN_WEB=/cairn/web \
   CAIRN_RESTIC_BIN=/cairn/restic \
   RESTIC_HOST=cairn \
   CAIRN_PARAKEET_BIN=/cairn/voice/parakeet-cli
 
 # The source is also what makes the image belong to the repo on GitHub.
 LABEL org.opencontainers.image.title="Cairn" \
-  org.opencontainers.image.description="Cairn's server. Its app is for Windows and Android" \
+  org.opencontainers.image.description="Cairn's server. It opens in a browser, and there are apps for Windows and Android" \
   org.opencontainers.image.source="https://github.com/shray-sharma/cairn" \
   org.opencontainers.image.licenses="AGPL-3.0-only"
 

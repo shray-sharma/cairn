@@ -15,11 +15,11 @@ import { pickBackupFolder, serverIsAway } from "./desktop.ts";
 import type { useSaved } from "./hooks.ts";
 import type { Pairing } from "./pairing.ts";
 import { useCanManage, useServer } from "./server-info.ts";
-import { onServersPc } from "./server-url.ts";
 import { FactRow, SettingsGroup, SettingsRow, StatusHead } from "./settings-ui.tsx";
+import { inBrowser, serverIsHere } from "./shell.ts";
 import { useConnection } from "./Status.tsx";
 import { Button, Command, CopyButton, MonitorIcon, ShieldIcon, WifiOffIcon } from "./ui.tsx";
-import { serverUpdate, useUpdates } from "./Updates.tsx";
+import { serverUpdate, UpdateSettings, useUpdates, wantedVersion } from "./Updates.tsx";
 
 type Answer = {
   /** Null from a server from before it could be asked. */
@@ -76,9 +76,9 @@ export function ServerSettings({
 }) {
   const info = useServer(pairing.device_id);
   const reached = useConnection(pairing).connection.kind !== "unreachable";
-  const here = onServersPc(pairing.server_url);
+  const here = serverIsHere(pairing.server_url);
   const way = useWay(pairing, reached);
-  const update = serverUpdate(pairing, info, useUpdates()?.version);
+  const update = serverUpdate(pairing, info, wantedVersion(useUpdates()));
   const { value, error, refresh } = saved;
   const status = value?.status;
   const running = status?.backups.running ?? false;
@@ -101,6 +101,7 @@ export function ServerSettings({
           reached={reached}
         />
       )}
+      {inBrowser && <UpdateSettings />}
       {value && status ? (
         <>
           <BackupSettings pairing={pairing} backups={status.backups} at={value.at} saved={saved} />
@@ -176,7 +177,9 @@ function BackupSettings({
   saved: ReturnType<typeof useSaved<Answer>>;
 }) {
   const [settingUp, setSettingUp] = useState(false);
-  const here = onServersPc(pairing.server_url);
+  const here = serverIsHere(pairing.server_url);
+  /** One in a browser on the server's own PC can't pick one either, but Cairn there can. */
+  const inContainer = useServer(pairing.device_id)?.in_container ?? true;
   const manages = useCanManage(pairing);
   const only = backups.only_folder ?? null;
   /** On another machine there has to be a folder already: none can be picked from here. */
@@ -212,7 +215,13 @@ function BackupSettings({
       <SettingsGroup title="Backups" error={error}>
         <SettingsRow
           label="Backups are off"
-          detail={manages && !canSetUp ? "The server has no folder for them" : undefined}
+          detail={
+            !manages || canSetUp
+              ? undefined
+              : inContainer
+                ? "The server has no folder for them"
+                : "Set them up in Cairn on the server's PC"
+          }
         >
           {backups.remind && (
             <Button kind="quiet" onClick={dontRemind}>

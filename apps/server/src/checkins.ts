@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { and, desc, eq, inArray, lte } from "drizzle-orm";
 import type { AnswerRequest, Checkin, ScheduleSlot, Slot } from "@cairn/shared";
 import type { Db } from "./db/client.ts";
-import { appEvents, audio, checkins } from "./db/schema.ts";
+import { appEvents, audio, checkins, devices } from "./db/schema.ts";
 import {
   CHECKIN_TTL_MS,
   isAsked,
@@ -28,6 +28,19 @@ export type CheckinRow = typeof checkins.$inferSelect;
 
 /** A client's timer may fire a little early (clock drift); accept it. */
 const EARLY_TOLERANCE_MS = 2 * 60 * 1000;
+
+/**
+ * A PC or a browser that Cairn is open on asks the server something every 25 s, and `authenticate`
+ * notes that once a minute. After this long without, it's off, asleep or closed.
+ */
+const SILENT_MS = 3 * 60 * 1000;
+
+/** Whether the PC that's asking this check-in has gone without letting go of it. Phones are quiet. */
+function holderIsGone(tx: Pick<Db, "select">, deviceId: string, now: Date): boolean {
+  const holder = tx.select().from(devices).where(eq(devices.id, deviceId)).get();
+  if (holder?.kind !== "desktop" || holder.lastActiveAt === null) return false;
+  return now.getTime() - Date.parse(holder.lastActiveAt) >= SILENT_MS;
+}
 
 const expiresAt = (row: CheckinRow) =>
   new Date(Date.parse(row.scheduledAt) + CHECKIN_TTL_MS).toISOString();
@@ -110,7 +123,11 @@ export function runCheckinTick(db: Db, now: Date): void {
 
 export type ClaimResult = { kind: "not_due" } | { kind: "ok"; claimed: boolean; row: CheckinRow };
 
-/** First device wins. The holder claiming again is fine; a released check-in moves to the caller. */
+/**
+ * First device wins. The holder claiming again is fine, also after it let go of it, as a browser does
+ * when its page is loaded again; a released check-in moves to the caller, and so does one that a PC
+ * has that's gone.
+ */
 export function claimCheckin(
   db: Db,
   input: { slot: Slot; logicalDate: string; deviceId: string },
@@ -121,8 +138,17 @@ export function claimCheckin(
     const row = ensureCheckin(tx, settings, input.slot, input.logicalDate, now);
     if (!row) return { kind: "not_due" };
     if (row.status !== "pending") return { kind: "ok", claimed: false, row };
-    if (row.deliveredTo === input.deviceId) return { kind: "ok", claimed: true, row };
-    if (row.deliveredTo !== null && row.releasedAt === null) {
+    if (row.deliveredTo === input.deviceId) {
+      if (row.releasedAt) {
+        tx.update(checkins).set({ releasedAt: null }).where(eq(checkins.id, row.id)).run();
+      }
+      return { kind: "ok", claimed: true, row: { ...row, releasedAt: null } };
+    }
+    if (
+      row.deliveredTo !== null &&
+      row.releasedAt === null &&
+      !holderIsGone(tx, row.deliveredTo, now)
+    ) {
       return { kind: "ok", claimed: false, row };
     }
 

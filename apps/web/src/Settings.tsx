@@ -15,6 +15,7 @@ import {
   type SettingsPage,
 } from "./desktop.ts";
 import { BreakSettings, GameSettings } from "./ActivitySettings.tsx";
+import { BrowserSettings } from "./BrowserSettings.tsx";
 import { DevicesSettings } from "./Devices.tsx";
 import { ExtraCard, useExtraDownloads } from "./Extras.tsx";
 import { GoogleCalendar, useGoogleCalendar } from "./GoogleCalendar.tsx";
@@ -33,11 +34,13 @@ import type { Pairing } from "./pairing.ts";
 import { useCanConnectCalendar, useCanDownload, useCanManage, useServer } from "./server-info.ts";
 import { UpdateSettings } from "./Updates.tsx";
 import { loadServerStatus, ServerSettings } from "./ServerSettings.tsx";
+import { inBrowser, THIS_PC_FIRST } from "./shell.ts";
 import { ShortcutField, useCaptured, useShortcuts } from "./Shortcuts.tsx";
 import { SLOTS } from "./slots.ts";
 import { Status } from "./Status.tsx";
 import { localZone, sameClock, zoneCity, zoneOptions } from "./time-zones.ts";
 import {
+  AppWindowIcon,
   BackButton,
   Button,
   CalendarIcon,
@@ -101,6 +104,7 @@ function useDayStart() {
   const [prefs, setPrefs] = useState<DayStartPrefs | null>(null);
   const [error, setError] = useState<string | null>(null);
   useEffect(() => {
+    if (inBrowser) return;
     getDayStartPrefs().then(setPrefs, (err: unknown) => setError(describe(err)));
   }, []);
   const save = (next: DayStartPrefs) => {
@@ -191,7 +195,9 @@ function DayRows({ settings, save }: { settings: SettingsT; save: SaveSettings }
         below={
           away && (
             <div className="settings-below">
-              <span className="hint">This PC's time zone is {zoneCity(here)}.</span>
+              <span className="hint">
+                {THIS_PC_FIRST}'s time zone is {zoneCity(here)}.
+              </span>
               <Button kind="secondary" size="sm" onClick={() => save({ timezone: here })}>
                 Use {zoneCity(here)}
               </Button>
@@ -465,7 +471,7 @@ function StartupSettings() {
 }
 
 /** What Cairn does, then what it runs on. */
-const PAGES: SideNavItem<SettingsPage>[][] = [
+const PC_PAGES: SideNavItem<SettingsPage>[][] = [
   [
     { id: "day", name: "Day and check-ins", icon: <ClockIcon /> },
     { id: "basics", name: "Basics", icon: <CheckSquareIcon /> },
@@ -480,6 +486,17 @@ const PAGES: SideNavItem<SettingsPage>[][] = [
     { id: "server", name: "Server", icon: <ServerIcon /> },
   ],
 ];
+
+/** A browser can't see what's on the screen: no breaks, no games. */
+const PC_ONLY = new Set<SettingsPage>(["breaks", "games"]);
+const BROWSER_PAGE = { id: "desktop", name: "This browser", icon: <AppWindowIcon /> } as const;
+const PAGES = inBrowser
+  ? PC_PAGES.map((group) =>
+      group
+        .filter(({ id }) => !PC_ONLY.has(id))
+        .map((page) => (page.id === BROWSER_PAGE.id ? BROWSER_PAGE : page)),
+    )
+  : PC_PAGES;
 
 /**
  * Settings: Back and the title, the page icons at the right (`nav`), its own pages listed at the
@@ -560,8 +577,14 @@ export function Settings({
     server: <ServerSettings pairing={pairing} saved={server} />,
     desktop: (
       <>
-        <StartupSettings />
-        <UpdateSettings />
+        {inBrowser ? (
+          <BrowserSettings />
+        ) : (
+          <>
+            <StartupSettings />
+            <UpdateSettings />
+          </>
+        )}
         <Status pairing={pairing} />
       </>
     ),

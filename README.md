@@ -2,28 +2,28 @@
 
 # Cairn
 
-A planner, mood tracker and journal for Windows and Android that you host yourself. What you write stays on your own PC and phone. There's no account to make.
+A planner, mood tracker and journal that you host yourself, for Windows, Linux and Android. What you write stays on your own computer and phone. There's no account to make.
 
 ![The plan for a day: picks, daily basics, the week's mood, the backlog and the calendar](apps/web/ui-tests/__screenshots__/plan.pw.ts/plan.png)
 
-[What it does](#what-it-does) · [Where your data is](#where-your-data-is) · [Install it](#install-it) · [If something's wrong](#if-somethings-wrong) · [Work on it](#work-on-it) · [License](#license)
+[What it does](#what-it-does) · [Where your data is](#where-your-data-is) · [Install it on Windows](#install-it) · [On Linux](#on-linux) · [If something's wrong](#if-somethings-wrong) · [Work on it](#work-on-it) · [License](#license)
 
 ## What it does
 
 Cairn is made to be useful in a bad week too. Most things take one tap, what you missed doesn't turn red, and there are no streaks to lose.
 
 - **Plan the day.** Pick a few tasks from your backlog. What you don't finish goes back there by itself. Tasks can repeat, and Google Calendar can show next to them.
-- **Check in on your mood** at the times you choose, on the PC or the phone, whichever you're using. One tap is enough.
+- **Check in on your mood** at the times you choose, on the computer or the phone, whichever you're using. One tap is enough.
 - **Tick your basics,** like brushing your teeth or going outside.
-- **Keep a journal** by typing or talking. Your PC turns speech into text, and lists the key points of a long entry.
-- **Take breaks.** A reminder comes after a while at the desk, and can wait until your game is over.
+- **Keep a journal** by typing or talking. Your own server turns speech into text, and lists the key points of a long entry.
+- **Take breaks.** On Windows, a reminder comes after a while at the desk, and can wait until your game is over.
 - **Look back.** See your mood next to your screen time, basics, finished tasks and events, and search your journal and check-in notes.
 
 | Check-in | Journal | History |
 |---|---|---|
 | <img src="apps/android/app/src/test/screenshots/checkin.png" width="250" alt="Today on the phone, with a check-in's five faces at the top"> | <img src="apps/android/app/src/test/screenshots/journal.png" width="250" alt="The journal on the phone, with key points and a search"> | <img src="apps/android/app/src/test/screenshots/history.png" width="250" alt="History on the phone, with a mood chart and a list of days"> |
 
-On the PC, two shortcuts work from any app:
+On Windows, two shortcuts work from any app:
 
 | Capture: `Ctrl+Alt+Space` | Glance: `Ctrl+Alt+G` | Last week, every Monday |
 |---|---|---|
@@ -34,9 +34,9 @@ These pictures come from the tests. Everything in them is made up.
 
 ## Where your data is
 
-Cairn has a small server that runs on your PC, or on a [Linux machine](#on-a-linux-server) of yours. On the PC, your entries are in a folder that only administrators can open. The phone keeps a copy of what it shows, so it works when the server is off, and syncs later over your home Wi-Fi.
+Cairn has a small server that runs on your PC, or on a [Linux machine](#on-linux) of yours. On the PC, your entries are in a folder that only administrators can open. The phone keeps a copy of what it shows, so it works when the server is off, and syncs later over your home Wi-Fi.
 
-Once a day, Cairn on the PC asks GitHub whether there's a new version. GitHub sees your IP address, and nothing from Cairn. You can turn that off in **Settings > This PC**.
+Once a day, Cairn on your computer asks GitHub whether there's a new version. GitHub sees your IP address, and nothing from Cairn. You can turn that off in **Settings > This PC**, or in a browser in **Settings > Server**.
 
 Anything else leaves your devices only if you turn it on:
 
@@ -52,7 +52,7 @@ Anything else leaves your devices only if you turn it on:
 
 ## Install it
 
-**You need** a PC with Windows 11. For the phone, Android 12 or newer, on the same Wi-Fi as the PC. There's no iPhone app.
+**You need** a PC with Windows 11, or a [Linux machine with Docker](#on-linux). For the phone, Android 12 or newer, on the same Wi-Fi. There's no app for iPhone.
 
 ### On the PC
 
@@ -72,11 +72,18 @@ This comes at the end of the setup. Later, it's in **Settings > Devices > Add a 
 
 On a Samsung, turn off **Auto Blocker** first, in **Settings > Security and privacy**. You can turn it back on after, but it has to be off for each update.
 
-### On a Linux server
+### On Linux
 
-If you have a home server, a NAS or a virtual machine that's always on, the server can run there in Docker, and your PC gets only the app. Then the phone also syncs while the PC is off.
+The server runs in Docker, on the computer you use or on one that's always on, like a home server, a NAS or a virtual machine. It needs an Intel or AMD processor (x64). [deploy/docker](deploy/docker/README.md) has the compose file and the few steps.
 
-[deploy/docker](deploy/docker/README.md) has the compose file and what to do. It needs an Intel or AMD processor (x64).
+Then you use Cairn in a browser, on any computer at home. A Mac works too, and so does the Windows app. Compared to Windows, a browser has:
+
+| | In a browser |
+|---|---|
+| The day, calendar, journal, History and Settings | The same |
+| Check-ins | A notification while Cairn is open in a tab. Otherwise your phone asks |
+| Capture and Glance | In the page, and in a small window that can't stay on top. Your system's keyboard settings can open them |
+| Break reminders, screen time and games | Only on Windows |
 
 One server is for one person: whoever runs the machine can open everything on it.
 
@@ -107,6 +114,7 @@ All of it is in Settings on the PC, and it can wait.
 | A recording has no sound | Cairn names the microphone it uses. Choose another one in Windows' sound settings |
 | You lost your phone | Remove it in Settings > Devices on the PC. It's signed out at once |
 | Cairn on the PC lost its connection | Run the installer again. Your data stays |
+| The browser warns about Cairn on a Linux machine | That's expected at home: Cairn makes its own certificate. Choose **Advanced**, then continue |
 
 Logs are in `C:\ProgramData\Cairn\logs`, or in `docker logs cairn`. Your entries and tasks aren't in them.
 
@@ -120,7 +128,7 @@ Logs are in `C:\ProgramData\Cairn\logs`, or in `docker logs cairn`. Your entries
 | [deploy/installer](deploy/installer/README.md) | Building and testing the installer, and making a release |
 | [deploy/docker](deploy/docker/README.md) | The server's Docker image |
 
-The server is TypeScript (Hono and SQLite), the Windows app is Tauri with React, and the Android app is Kotlin with Jetpack Compose.
+The server is TypeScript (Hono and SQLite), the pages are React, in Tauri on Windows and in a browser elsewhere, and the Android app is Kotlin with Jetpack Compose.
 
 ## License
 

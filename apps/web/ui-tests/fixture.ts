@@ -1,6 +1,11 @@
 import { test as base, expect, type Locator, type Page } from "@playwright/test";
 import { HOME, LOCAL, MockApi, NOW } from "./mock-api.ts";
 
+type Options = {
+  /** Cairn is open in a browser, not in its desktop app. */
+  inBrowser: boolean;
+};
+
 type Fixtures = {
   /** The fake server, installed before the page loads. Change its state before `open`. */
   api: MockApi;
@@ -8,16 +13,28 @@ type Fixtures = {
   open: (hash?: string, overrides?: Record<string, unknown>) => Promise<void>;
 };
 
-export const test = base.extend<Fixtures>({
-  api: async ({ page }, use) => {
+export const test = base.extend<Fixtures & Options>({
+  inBrowser: [false, { option: true }],
+  api: async ({ page, inBrowser, baseURL }, use) => {
     const api = new MockApi();
     await api.install(page);
+    if (inBrowser) {
+      await api.installBrowser(page, baseURL ?? "");
+    } else {
+      // How the pages know that they're in the app (src/shell.ts).
+      await page.addInitScript(() => Object.assign(window, { __TAURI_INTERNALS__: {} }));
+    }
     await page.clock.setFixedTime(NOW);
     await use(api);
     expect(api.problems, "requests the fake server couldn't answer").toEqual([]);
   },
-  open: async ({ page, api: _api }, use) => {
+  open: async ({ page, api, inBrowser }, use) => {
     await use(async (hash = "", overrides = {}) => {
+      if (inBrowser) {
+        await page.goto(hash ? `/#${hash}` : "/");
+        await quiet(page, api);
+        return;
+      }
       await page.addInitScript((o) => {
         window.cairnTauri = { calls: [], overrides: o };
       }, overrides);
@@ -61,6 +78,23 @@ export const failWith = (page: Page, cmd: string, word: string | null) =>
 /** Waits for fonts and for the first round of requests to finish. */
 export async function settle(page: Page): Promise<void> {
   await page.waitForLoadState("networkidle");
+  await page.evaluate(() => document.fonts.ready);
+}
+
+/** The same in a browser, where one request is always waiting for other devices' changes. */
+export async function quiet(page: Page, api: MockApi): Promise<void> {
+  await page.waitForLoadState();
+  let asked = -1;
+  await expect
+    .poll(
+      () => {
+        const before = asked;
+        asked = api.requests.length;
+        return asked === before;
+      },
+      { intervals: [300] },
+    )
+    .toBe(true);
   await page.evaluate(() => document.fonts.ready);
 }
 

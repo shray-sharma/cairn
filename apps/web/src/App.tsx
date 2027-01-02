@@ -1,13 +1,18 @@
 import { useCallback, useEffect, useState } from "react";
+import { useBackground } from "./browser/background.ts";
 import type { Pairing } from "./pairing.ts";
+import { AskToNotify } from "./AskToNotify.tsx";
 import { Connect } from "./Connect.tsx";
+import { ConnectBrowser } from "./ConnectBrowser.tsx";
 import { Alerts } from "./Alerts.tsx";
 import { onSettingsPage, type SettingsPage } from "./desktop.ts";
 import { usePairing } from "./hooks.ts";
 import { InlineCheckin } from "./InlineCheckin.tsx";
+import { Panels } from "./Panels.tsx";
 import { useServer } from "./server-info.ts";
 import { Settings } from "./Settings.tsx";
 import { OpenSettings } from "./SettingsLink.tsx";
+import { inBrowser } from "./shell.ts";
 import { UpdateLine } from "./Updates.tsx";
 import { Setup } from "./Setup.tsx";
 import { History } from "./History.tsx";
@@ -17,12 +22,13 @@ import { PageNav, type Page } from "./PageNav.tsx";
 export function App() {
   const { pairing, error } = usePairing();
   const server = useServer(pairing?.device_id);
+  useBackground(pairing ?? null);
   if (pairing) {
     // Until it's known, neither: the plan would flash up before the first questions.
     if (!server) return null;
     return <Main key={pairing.device_id} pairing={pairing} isSetUp={server.set_up} />;
   }
-  if (pairing === null) return <Connect />;
+  if (pairing === null) return inBrowser ? <ConnectBrowser /> : <Connect />;
   return error ? (
     <main className="app">
       <h1>Cairn</h1>
@@ -76,6 +82,7 @@ function Pages({ pairing }: { pairing: Pairing }) {
       <main className="content">
         <UpdateLine pairing={pairing} inSettings={page === "settings"} />
         <Alerts pairing={pairing} />
+        {inBrowser && page !== "settings" && <AskToNotify />}
         <InlineCheckin />
         {page === "plan" ? (
           <div key="plan" className="appear">
@@ -103,6 +110,7 @@ function Pages({ pairing }: { pairing: Pairing }) {
           </div>
         )}
       </main>
+      {inBrowser && <Panels />}
     </OpenSettings>
   );
 }

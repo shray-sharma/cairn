@@ -81,13 +81,19 @@ describe("loadConfig", () => {
     expect(config).toMatchObject({ dataDir: dir, serverDir: shared });
   });
 
-  it("waits for a phone only when it's told so, and finds the Android app a deploy brought", () => {
+  it("waits for a phone only when it's told so, and finds the Android app and the pages a deploy brought", () => {
     const dir = tempDir();
     const plain = loadConfig({ CAIRN_DATA_DIR: dir }, { repoRoot: dir });
     const phoneAppDir = path.join(dir, "dist", "phone");
-    expect(plain).toMatchObject({ homeOnDemand: false, phoneAppDir });
-    const env = { CAIRN_DATA_DIR: dir, CAIRN_HOME_ON_DEMAND: "1", CAIRN_PHONE_APP: dir };
-    expect(loadConfig(env)).toMatchObject({ homeOnDemand: true, phoneAppDir: dir });
+    const webDir = path.join(dir, "apps", "web", "dist");
+    expect(plain).toMatchObject({ homeOnDemand: false, phoneAppDir, webDir });
+    const env = {
+      CAIRN_DATA_DIR: dir,
+      CAIRN_HOME_ON_DEMAND: "1",
+      CAIRN_PHONE_APP: dir,
+      CAIRN_WEB: dir,
+    };
+    expect(loadConfig(env)).toMatchObject({ homeOnDemand: true, phoneAppDir: dir, webDir: dir });
   });
 
   describe("the Google client", () => {

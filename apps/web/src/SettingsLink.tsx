@@ -1,6 +1,7 @@
 // A message whose fix is on another page has a button that opens it, in every window.
 import { createContext, useContext } from "react";
 import { openSettings, trayAction, type SettingsPage } from "./desktop.ts";
+import { THIS_PC_FIRST } from "./shell.ts";
 import { Button, type ButtonKind } from "./ui.tsx";
 
 /** The page of Settings a message's fix is on, and what the button there is called. */
@@ -44,7 +45,7 @@ export function ProblemLine({ problem: { text, fix } }: { problem: Problem }) {
 export function NotPaired() {
   return (
     <div className="message-line">
-      <p className="hint">This PC isn't connected to a server</p>
+      <p className="hint">{THIS_PC_FIRST} isn't connected to a server</p>
       <Button kind="secondary" size="sm" onClick={() => void trayAction("open")}>
         Connect
       </Button>

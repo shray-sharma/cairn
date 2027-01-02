@@ -26,6 +26,16 @@ export const PairResponse = z
   .meta({ id: "PairResponse" });
 export type PairResponse = z.infer<typeof PairResponse>;
 
+/** A browser that opens Cairn's pages on the server. It counts as a PC. */
+export const BrowserRequest = z
+  .object({ code: PairRequest.shape.code, name: PairRequest.shape.name })
+  .meta({ id: "BrowserRequest" });
+export type BrowserRequest = z.infer<typeof BrowserRequest>;
+
+/** Its token isn't here: that's in a cookie, which the page can't read. */
+export const BrowserResponse = z.object({ device_id: z.string() }).meta({ id: "BrowserResponse" });
+export type BrowserResponse = z.infer<typeof BrowserResponse>;
+
 export const Device = z
   .object({
     id: z.string(),

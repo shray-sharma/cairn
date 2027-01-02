@@ -9,6 +9,11 @@
 !packages/shared
 !apps/server
 !apps/web/package.json
+!apps/web/index.html
+!apps/web/public
+!apps/web/src
+!apps/web/vite.config.ts
+!apps/desktop/src-tauri/icons/128x128.png
 !deploy/docker
 !deploy/installer/pack.ts
 !deploy/installer/licenses.ts

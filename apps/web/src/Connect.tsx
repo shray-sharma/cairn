@@ -14,7 +14,7 @@ import {
 import { Button, Command, Field, TextInput } from "./ui.tsx";
 import { anyUnsent } from "./unsent.ts";
 
-const COMMAND = "docker exec cairn pair";
+export const PAIR_COMMAND = "docker exec cairn pair";
 
 /** What to look at when nothing answers at `url`. */
 function causes(url: string): string[] {
@@ -30,19 +30,24 @@ function causes(url: string): string[] {
 
 type Problem = { text: string; causes: string[] };
 
+const PROBLEMS: Partial<Record<string, string>> = {
+  unreachable: "Can't reach the server",
+  short_code: "The code has three parts, like XXXX-XXXX-XXXX",
+  invalid_code: "Code not accepted. It may be used or expired.",
+  too_many_attempts: "Too many attempts. Try again in 10 minutes.",
+};
+
 /** By the shell's word for it, or the server's. */
+export const connectProblem = (word: string): string =>
+  PROBLEMS[word] ?? `Couldn't connect: ${word}`;
+
 function problemOf(word: string, url: string, address: string): Problem {
-  const texts: Partial<Record<string, string>> = {
-    unreachable: `Can't reach ${address}`,
-    wrong_certificate: `Check the code. It isn't from the server at ${address}.`,
-    short_code: "The code has three parts, like XXXX-XXXX-XXXX",
-    invalid_code: "Code not accepted. It may be used or expired.",
-    too_many_attempts: "Too many attempts. Try again in 10 minutes.",
-  };
-  return {
-    text: texts[word] ?? `Couldn't connect: ${word}`,
-    causes: word === "unreachable" ? causes(url) : [],
-  };
+  if (word === "unreachable") return { text: `Can't reach ${address}`, causes: causes(url) };
+  const text =
+    word === "wrong_certificate"
+      ? `Check the code. It isn't from the server at ${address}.`
+      : connectProblem(word);
+  return { text, causes: [] };
 }
 
 type Known = {
@@ -136,7 +141,7 @@ function Page({ known: { removed, own } }: { known: Known }) {
               <ol>
                 <li>
                   On the server, run this. It shows a link.
-                  <Command text={COMMAND} size="touch" />
+                  <Command text={PAIR_COMMAND} size="touch" />
                   <p className="hint">
                     Is the server a Windows PC? Open Cairn there, go to Settings &gt; Devices and
                     choose Add a device.

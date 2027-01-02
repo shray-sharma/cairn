@@ -250,9 +250,15 @@ export function licenses(): Licenses {
 
 /** The same for the server's image (deploy/docker), while it's built there. */
 export function imageLicenses(withPhoneApp: boolean): Licenses {
-  const parts = [ownPart(), ...serverParts(), ...npmParts(["apps/server"])];
+  const parts = [
+    ownPart(),
+    ...serverParts(),
+    lucidePart(),
+    // Inter for the pages is one of these.
+    ...npmParts(["apps/server", "apps/web"]),
+  ];
   if (withPhoneApp) {
-    parts.push(androidPart([read("/usr/share/common-licenses/Apache-2.0")]), lucidePart(), {
+    parts.push(androidPart([read("/usr/share/common-licenses/Apache-2.0")]), {
       name: "Inter (the Android app)",
       licence: "OFL-1.1",
       texts: [read(path.join(root, "apps/android/licenses/Inter-OFL.txt"))],

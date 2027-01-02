@@ -86,11 +86,16 @@ next();
 const CLOSED_SCRIPT = `addEventListener("hashchange", () => location.reload());`;
 
 /**
- * Copies the link this page was opened with. A page without TLS may not use the browser's newer way,
- * `navigator.clipboard`.
+ * For a computer: opens Cairn in this browser with the same link, encrypted, or copies the link. A
+ * page without TLS may not use the browser's newer way for that, `navigator.clipboard`. An Android
+ * browser that asks for a page's desktop version says it's Linux, so a touch screen without a mouse
+ * gets the phone's page.
  */
-export const COPY_SCRIPT = `
+export const COMPUTER_SCRIPT = `
 addEventListener("hashchange", () => location.reload());
+if (/Linux/.test(navigator.userAgent) && !matchMedia("(any-pointer: fine)").matches)
+  location.replace("/?phone" + location.hash);
+document.getElementById("open").href = "https://" + location.host + "/" + location.hash;
 const copy = document.getElementById("copy");
 copy.addEventListener("click", () => {
   const text = document.createElement("textarea");
@@ -176,8 +181,8 @@ export function openPage(name: string, app: { id: string } | null): Page {
   return page("Cairn for Android", parts.join("\n"), SCRIPT);
 }
 
-/** The same link in a browser on a PC, where the app doesn't come from here. */
-export function openPageOnPc(name: string): Page {
+/** The same link on a computer: Cairn in this browser, or the Windows app, which has it pasted. */
+export function openPageOnComputer(name: string): Page {
   const server = escapeHtml(name);
   return page(
     "Cairn",
@@ -185,15 +190,16 @@ export function openPageOnPc(name: string): Page {
 <h1>Connect to ${server}</h1>
 </header>
 <section>
-<h2>On this PC</h2>
-<p>Open Cairn and paste this link there.</p>
-<button class="button main" id="copy">Copy link</button>
+<h2>In this browser</h2>
+<p>It will warn you first, because Cairn makes its own certificate. Choose <b>Advanced</b>, then continue.</p>
+<a class="button main" id="open">Open Cairn</a>
 </section>
 <section>
-<h2>On a phone</h2>
-<p>Scan the code that came with the link.</p>
+<h2>In Cairn for Windows</h2>
+<p>Paste this link there.</p>
+<button class="button" id="copy">Copy link</button>
 </section>`,
-    COPY_SCRIPT,
+    COMPUTER_SCRIPT,
   );
 }
 
@@ -211,8 +217,15 @@ const CLOSED_IN_CONTAINER = closed(
   "Run <b>docker exec cairn pair</b> on the server again. Or on a connected PC, open Settings &gt; Devices and choose Add a device.",
 );
 
-/** A phone's browser that asks for a page's desktop version doesn't say Windows. */
-const isPc = (req: IncomingMessage) => /Windows NT/.test(req.headers["user-agent"] ?? "");
+/** `?phone` is from COMPUTER_SCRIPT, and `?no-app` from the phone's page. */
+const onComputer = (req: IncomingMessage) => {
+  const browser = req.headers["user-agent"] ?? "";
+  return (
+    !/\?(phone|no-app)$/.test(req.url ?? "") &&
+    /Windows NT|Macintosh|X11|Linux|CrOS/.test(browser) &&
+    !/Android/.test(browser)
+  );
+};
 
 /** What the home port answers without TLS: this page and the app, and only while a link is open. */
 export function phonePageListener(deps: {
@@ -241,7 +254,10 @@ export function phonePageListener(deps: {
     const path = req.method === "GET" || req.method === "HEAD" ? req.url?.split("?")[0] : null;
     if (path === "/") {
       if (!deps.isOpen()) sendPage(200, isClosed);
-      else sendPage(200, isPc(req) ? openPageOnPc(deps.name) : openPage(deps.name, deps.app()));
+      else {
+        const { name, app } = deps;
+        sendPage(200, onComputer(req) ? openPageOnComputer(name) : openPage(name, app()));
+      }
       return;
     }
     if (path === "/cairn.apk") {

@@ -2,6 +2,7 @@ import type { Page, Route } from "@playwright/test";
 import {
   nextRepeat,
   routes,
+  type AnswerRequest,
   type AudioClip,
   type BackupsChanges,
   type BackupsInput,
@@ -12,7 +13,9 @@ import {
   type CalendarEvent,
   type CalendarSource,
   type CalendarStatus,
+  type Checkin,
   type CheckinNote,
+  type ClaimRequest,
   type Device,
   type EventInput,
   type ExtraDownload,
@@ -44,6 +47,9 @@ export const TAILNET = "https://pc-name.tailnet.ts.net";
 export const LOCAL = "http://127.0.0.1:4181";
 /** The same one in a container on another machine: `api.container()`. */
 export const HOME = "https://192.168.1.50:4182";
+/** What `docker exec cairn pair` shows, for a browser. */
+export const BROWSER_CODE = "K7QM-4XRT-9WPB";
+const withoutDashes = (code: string) => code.replaceAll("-", "");
 /** What a phone's camera reads: a home address, a pairing code and a certificate's hash. */
 export const PHONE_URL =
   "http://192.168.1.20:4182/#K7QM4XRT.AbCdEfGhIjKlMnOpQrStUvWxYz0123456789-_AbCdE";
@@ -625,6 +631,20 @@ export class MockApi {
   /** Every request, in order, by route name. */
   readonly requests: { name: string; query: string; body: unknown }[] = [];
   readonly problems: string[] = [];
+  /**
+   * The browser that Cairn is open in, at `BROWSER_CODE`'s server; null: it isn't connected. Not for
+   * the desktop app's pages, which are signed in by the shell.
+   */
+  browser: { device: Device | null } | null = null;
+  /** What a browser passed on from Google. */
+  readonly googleAnswers: string[] = [];
+  /** The check-ins on the schedule. */
+  slots: ScheduleSlot[] = [];
+  /** Another device has them. */
+  claimedElsewhere = false;
+  /** What tells the page that another device changed something. */
+  private changed: (() => void)[] = [];
+  private version = 1;
 
   private readonly handlers: Partial<Record<keyof typeof routes, Handler>> = {
     serverInfo: () => this.server,
@@ -663,7 +683,43 @@ export class MockApi {
       return { key: this.recoveryKey };
     },
     alerts: () => ({ alerts: [] }),
-    me: () => device("desktop-0001", "PC", "desktop", 0),
+    me: () => this.browser?.device ?? device("desktop-0001", "PC", "desktop", 0),
+    connectBrowser: ({ body }) => {
+      const { code, name } = body as { code: string; name: string };
+      if (!withoutDashes(BROWSER_CODE).startsWith(withoutDashes(code)))
+        throw new MockError(401, "invalid_code");
+      const found = device("browser-0001", name, "desktop", 0);
+      this.browser = { device: found };
+      this.devices = [found, ...this.devices.filter((d) => d.id !== found.id)];
+      return { device_id: found.id };
+    },
+    disconnectBrowser: () => {
+      this.devices = this.devices.filter((d) => d.id !== "browser-0001");
+      this.browser = { device: null };
+      return { deleted: true };
+    },
+    changes: async ({ query }) => {
+      const version = () => `v${this.version}`;
+      if (query.get("since") === version()) {
+        await new Promise<void>((resolve) => this.changed.push(resolve));
+        if (this.browser?.device === null) throw new MockError(401, "unauthorized");
+      }
+      return { version: version(), changed: true };
+    },
+    claimCheckin: ({ body }) => {
+      const { slot, logical_date } = body as ClaimRequest;
+      return {
+        claimed: !this.claimedElsewhere,
+        checkin: this.checkin(slot, logical_date, "pending"),
+      };
+    },
+    answerCheckin: ({ body }) => {
+      const { slot, logical_date, mood } = body as AnswerRequest;
+      if (this.unanswered?.slot === slot) this.unanswered = null;
+      const checkin = { ...this.checkin(slot, logical_date, "answered"), mood: mood ?? null };
+      return { accepted: true, checkin };
+    },
+    releaseCheckin: () => this.checkin("afternoon", TODAY, "pending"),
     listDevices: () => ({ devices: this.devices }),
     deleteDevice: ({ params }) => {
       const left = this.devices.filter((d) => d.id !== params.id);
@@ -693,7 +749,7 @@ export class MockApi {
       generated_at: NOW.toISOString(),
       checkins_on: true,
       days: [{ logical_date: TODAY, starts_at: at(TODAY, 5), ends_at: at(daysAgo(-1), 5) }],
-      slots: [],
+      slots: this.slots,
       basics: this.basics,
       late_night_reasons: this.settings.late_night_reasons,
       today: { logical_date: TODAY, done_basic_ids: this.doneBasics },
@@ -1174,7 +1230,12 @@ export class MockApi {
   toType: { address?: string; code?: string } = {};
   /** The server is in a container, on another machine. */
   container(): void {
-    this.server = { ...this.server, name: "Home server", can_manage: true };
+    this.server = {
+      ...this.server,
+      name: "Home server",
+      can_manage: true,
+      in_container: true,
+    };
     this.status = { ...this.status, disk_encrypted: null };
     const only_folder = { folder: "/backups", name: "./backups", same_drive: true };
     const { state } = this.status.backups;
@@ -1215,6 +1276,32 @@ export class MockApi {
     }, this.server);
   }
 
+  private checkin(slot: Checkin["slot"], date: string, status: Checkin["status"]): Checkin {
+    const due = this.slots.find((s) => s.slot === slot);
+    return {
+      id: `${slot}-${date}`,
+      slot,
+      logical_date: date,
+      scheduled_at: due?.at ?? NOW.toISOString(),
+      expires_at: due?.expires_at ?? NOW.toISOString(),
+      status,
+      delivered_to: null,
+      released_at: null,
+      responded_at: null,
+      mood: null,
+      energy: null,
+      late_night: null,
+      tags: [],
+      note: null,
+    };
+  }
+
+  /** Something was changed on another device, or this browser was removed there. */
+  change(): void {
+    this.version += 1;
+    for (const tell of this.changed.splice(0)) tell();
+  }
+
   /** A phone uses the code it scanned. */
   connectPhone(name: string): void {
     this.devices = [device("phone-0002", name, "phone", 0), ...this.devices];
@@ -1239,6 +1326,30 @@ export class MockApi {
     }
   }
 
+  /** In a browser the pages and the API have one address, for every tab of it. */
+  async installBrowser(page: Page, origin: string): Promise<void> {
+    this.browser = { device: null };
+    // Nothing is released, unless a test says so.
+    await page
+      .context()
+      .route("https://api.github.com/**", (route) =>
+        route.fulfill({ status: 404, headers: { "access-control-allow-origin": "*" }, json: {} }),
+      );
+    await page.context().route(`${origin}/api/**`, (route) => this.handle(route));
+    await page.context().route(`${origin}/oauth/google?*`, (route) => {
+      this.googleAnswers.push(new URL(route.request().url()).search);
+      this.connectGoogle(true);
+      return route.fulfill({ contentType: "text/html", body: "Connected" });
+    });
+  }
+
+  /** Connected before. */
+  browserConnected(): void {
+    const own = device("browser-0001", "Firefox on Linux", "desktop", 0);
+    this.browser = { device: own };
+    this.devices = [own, ...this.devices];
+  }
+
   private async handle(route: Route): Promise<void> {
     const request = route.request();
     const url = new URL(request.url());
@@ -1258,6 +1369,10 @@ export class MockApi {
       if (!checked.success)
         this.problems.push(`${name}: bad request body: ${checked.error.message}`);
     }
+    if (this.browser?.device === null && name !== "connectBrowser") {
+      await route.fulfill({ status: 401, json: { error: "unauthorized", message: "No" } });
+      return;
+    }
     const handler = this.handlers[name as keyof typeof routes];
     if (!handler) {
       this.problems.push(`no mock handler for ${name}`);
@@ -1266,7 +1381,8 @@ export class MockApi {
     }
     let result: unknown;
     try {
-      result = handler({ params, query: url.searchParams, body });
+      // oxlint-disable-next-line typescript/await-thenable -- a few take their time
+      result = await handler({ params, query: url.searchParams, body });
     } catch (err) {
       if (!(err instanceof MockError)) throw err;
       await route.fulfill({ status: err.status, json: { error: err.code, message: err.code } });

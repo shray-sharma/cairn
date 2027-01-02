@@ -1,6 +1,5 @@
 // Sending journal entries: the journal window's own, and any that were left on this PC.
 import { MAX_JOURNAL_SECONDS, type JournalTyped } from "@cairn/shared";
-import { useEffect } from "react";
 import { ApiError, updateJournal, uploadJournal, writeJournal } from "./api.ts";
 import { announceDataChanged } from "./desktop.ts";
 import { recoverRecordings, sendTyped } from "./journal-store.ts";
@@ -34,26 +33,26 @@ export async function uploadTyped(entry: JournalTyped): Promise<void> {
   }
 }
 
+/** What was sent shows up in the journal. */
+const send = (kept: Promise<number>) =>
+  void kept.then(
+    (saved) => {
+      if (saved > 0) void announceDataChanged();
+    },
+    (err: unknown) => console.warn("journal entries kept here", err),
+  );
+
+const sendAll = () => {
+  send(recoverRecordings(uploadRecording));
+  send(sendTyped(uploadTyped));
+};
+
 /**
  * Sends what was left on this PC: recordings from before a crash, a restart or Quit, and entries
- * typed while the server couldn't be reached. Runs in the tray panel, the one window that's loaded
- * whenever Cairn is running.
+ * typed while the server couldn't be reached. Returns what stops it.
  */
-export function useSendKept(): void {
-  useEffect(() => {
-    const send = (kept: Promise<number>) =>
-      void kept.then(
-        (saved) => {
-          if (saved > 0) void announceDataChanged();
-        },
-        (err: unknown) => console.warn("journal entries kept here", err),
-      );
-    const sendAll = () => {
-      send(recoverRecordings(uploadRecording));
-      send(sendTyped(uploadTyped));
-    };
-    sendAll();
-    const timer = setInterval(sendAll, RETRY_MS);
-    return () => clearInterval(timer);
-  }, []);
+export function sendKept(): () => void {
+  sendAll();
+  const timer = setInterval(sendAll, RETRY_MS);
+  return () => clearInterval(timer);
 }

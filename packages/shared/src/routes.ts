@@ -46,6 +46,8 @@ import {
   VoiceResponse,
 } from "./schemas/voice.ts";
 import {
+  BrowserRequest,
+  BrowserResponse,
   Device,
   DeviceParams,
   DevicesResponse,
@@ -165,6 +167,23 @@ export const routes = {
     body: PairRequest,
     response: PairResponse,
     errors: [400, 401, 413, 429],
+  },
+  connectBrowser: {
+    method: "post",
+    path: "/api/browser",
+    summary: "Trade a one-time pairing code for a cookie. Only for the server's own pages.",
+    auth: false,
+    body: BrowserRequest,
+    response: BrowserResponse,
+    errors: [400, 401, 403, 413, 429],
+  },
+  disconnectBrowser: {
+    method: "delete",
+    path: "/api/browser",
+    summary: "Remove the browser that asks, and its cookie.",
+    auth: true,
+    response: DeletedResponse,
+    errors: [401],
   },
   me: {
     method: "get",

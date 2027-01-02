@@ -46,6 +46,8 @@ Built for people who have dropped every tracking app they tried. The design goal
              └───────────────────────────┘      └──────────────────────────┘
 ```
 
+The same web UI also runs in a browser, from the server itself (4.18): for a Linux machine or a Mac.
+
 ### Stack
 | Part | Choice | Why |
 |---|---|---|
@@ -304,7 +306,8 @@ One screen, no sidebar. The header has the selected day and, at the right, four 
     - The desktop claims immediately if it saw input in the last 5 min. A small non-focus-stealing popup appears in the bottom-right corner with the 5 faces. If the Glance window (4.9) is visible, the check-in also appears **inline at its top**. Either way, the tray icon shows a dot.
     - The phone's alarm fires about 30 s later and tries to claim. If the desktop already has it, the phone shows nothing.
   - **If the phone can't reach the server** (Tailscale down, no signal), it retries for up to 2 min (after an alarm wakes the phone, the network can take a moment to come back), then shows the check-in anyway and syncs the answer later. Each device notes in its local state when it showed one this way. A rare duplicate is better than a missed check-in.
-  - If the desktop goes idle for 10 min with a check-in still unanswered, it hands it off: the server marks it released. The phone retries its claim every 15 min until the check-in expires, so it picks up a released one within 15 min. Removing a device (4.13) releases one it still has.
+  - **A browser with Cairn open** (4.18) claims like the desktop: at once if Cairn was used in the last 5 min, or if it may send notifications. With Cairn closed it claims nothing, and the phone asks.
+  - If the desktop goes idle for 10 min with a check-in still unanswered, it hands it off: the server marks it released. The phone retries its claim every 15 min until the check-in expires, so it picks up a released one within 15 min. Removing a device (4.13) releases one it still has, and so does a PC or browser that the server hasn't heard from for 3 min: it's off, asleep or closed (2027-01-01).
 - **Phone notification:** a custom layout (RemoteViews) with **all 5 faces as buttons**, so the mood can be answered without opening the app. Tapping the body opens the app at the check-in card on Today (energy, basics, note; 4.13). The 2am check-in uses **Yes** / **No** buttons. Notifications are silent by default (the owner keeps sounds off).
 
 ### 4.5 Daily basics
@@ -753,6 +756,24 @@ For someone whose server runs in Docker (§6), or whose second PC uses the serve
 - **The app never updates that server itself:** for that Cairn would need to control Docker, which means everything on that machine.
 - **Google** sends the browser back to this PC, not to the server. The app waits for it on a port of its own, passes it on, and shows the server's page.
 
+### 4.18 In a browser
+
+For people without a Windows PC, on Linux above all (owner, 2027-01-01). The server sends the same screens as the desktop app has, to any browser on a computer. Every server does, Docker or Windows. A phone keeps its app: the pages aren't made for a small screen.
+
+- **The address** is `http://localhost:4180` on the server's own machine, `https://<its address>:4182` at home, and the one of Tailscale or a proxy away from home (§6). At home the browser warns once, because the server made its certificate itself. Over plain HTTP from another machine, Cairn only says that the address isn't encrypted, with a button to the one that is.
+- **Connecting** takes a code, like any device. The links from `docker exec cairn pair` have it in them and connect at once: one for a browser on that machine, one for others. The second opens a page first that says what the browser will warn about, and it also has the link to copy for the Windows app. Without a link, Cairn's first page says what to run and has a field for the code. A browser that was removed, or lost its cookies, gets that page too.
+- **It counts as a PC** everywhere: in the list of devices ("Firefox on Linux"), and for setting up a server in Docker (`can_manage`, 4.17).
+- **The same as on a PC:** the day, the calendar, History, the journal, Settings and the first setup (4.14), without what only the desktop app can do.
+- **Missing, and never shown:** break reminders, games, the browser's own screen time (the phone's still shows), the tray, the day-start popup and shortcuts of Cairn's own.
+- **Capture and the journal** are panels at the top right, under the icons that open them. They stay while other pages are looked at, and both can be open. Capture doesn't read the clipboard by itself, because the browser would ask each time. Pasting works.
+- **Glance** is a small window of the browser, opened with its own icon in the header. It can't stay on top of other windows.
+- **Check-ins** show at the top of the page (4.4). With notifications allowed, one comes as well, unless Cairn is being looked at. Cairn asks once, in a line above the check-in, and Settings has the switch. One that nobody answered stays offered at the top, as in Glance (4.4). Only while Cairn is open in a tab: a closed one needs a push service and a trusted certificate, which the server doesn't have. Not used for 10 min, or closed, the browser gives the check-in back and the phone asks.
+- **Shortcuts:** Settings > This browser has the addresses of Capture and Glance, for the system's own keyboard settings.
+- **Offline:** nothing is queued except journal entries, which stay in the browser until they're sent. Everything else says that it couldn't be saved.
+- **Several tabs** work as one: one of them does the waiting for changes and the check-ins, and tells the others.
+- **Updates:** for a server in Docker, the browser asks GitHub once a day for the newest version (4.16's rules: GitHub sees the IP address, and it can be turned off in Settings > Server), and says so like the desktop app does (4.17). A server on a Windows PC is updated by the app there.
+- **Google** sends people back to `127.0.0.1`. That's the server when the browser is on the same machine. On another one the page can't load, so Cairn asks for its address and takes it from there (4.10).
+
 ## 5. API sketch
 
 ```
@@ -760,10 +781,12 @@ POST /api/pair                      one-time pairing code → device token
 POST /api/pairing-codes             a code for another device → {code, expires_at}
 GET  /api/devices                   the paired devices, newest first   DELETE /api/devices/:id   (signs one out, this one too)
 GET  /api/devices/me                the device that owns the token
+POST /api/browser                   {code, name}: connects a browser, whose sign-in is a cookie   DELETE /api/browser   signs it out (4.18)
 GET  /api/changes?since=            waits until another device changes something, 25 s at most → {version, changed}; the desktop keeps one open (4.9)
 GET  /api/server                    the computer's name, Cairn's version, whether the first questions are answered, and what's set up on it:
                                     {calendar (one is connected), voice, key_points, unpack}; calendar_available, voice_available and
-                                    key_points_available: one can be connected (4.14), it can be downloaded (4.15)
+                                    key_points_available: one can be connected (4.14), it can be downloaded (4.15); in_container:
+                                    someone updates it by hand (4.17, 4.18)
 POST /api/setup                     the first questions' answers, once: 409 already_set_up after that
 GET  /api/server/status             how phones reach it, disk encryption, the backups, and what leaves the server (4.14)
 GET  /api/extras                    what can be downloaded onto the server's PC, and how far it is (4.15)
@@ -848,6 +871,8 @@ GET  /openapi.json                   generated from packages/shared
 - **When the server's address changes,** it asks the other addresses of that network, at most once an hour, and accepts only the server's certificate.
 - **A pasted link** has the certificate's SHA-256 in it. **A typed code** has a third group of four characters, made from the code and that hash. The app works it out from the certificate it's shown, and sends the code only if it's the same. Someone in between has one guess, at 1 in 810,000.
 
+**A browser (4.18)** has its token in a cookie that the pages can't read, for 400 days from when Cairn was last opened in it. The cookie is given only over HTTPS or on the same machine, and only the server's own pages may use it: a request that another site or another program's page started has no sign-in. The server sends its pages with a policy that lets them load nothing from elsewhere and ask only the server and GitHub (4.16).
+
 **Compression (2026-12-22):** the server gzips its answers for a client that asks for it, as Android's HTTP client and the desktop's web view do by themselves. A phone sync is mostly calendar, which shrinks about six times. Recordings are already compressed and go out as they are.
 
 ---
@@ -876,10 +901,11 @@ GET  /openapi.json                   generated from packages/shared
   - **The data** is in a Docker volume by default, or a folder on a Linux drive (`CAIRN_DATA`): `people/1`, `server` and `extras`, as an installed server has them. Backups go to a folder of their own (`CAIRN_BACKUPS`). The container doesn't start without a place for the data, because everything would be gone at the next update. It says so in its log when that place is a Windows or network drive: SQLite is slow there and can be damaged.
   - **It never runs as root:** it gives a new, empty folder to the user `node` (1000) and then runs as that user. A folder that already has something in it isn't touched. Nobody else on the machine but root can read the data.
   - **The address:** a container only sees its own, so `CAIRN_ADDRESS` says where the machine is on the home network. Phones and links get that one. Port 4182 is the home network's, as in M13.5. Port 4180 is only open to the machine itself, for `tailscale serve` or a proxy.
-  - **`docker exec cairn pair`** prints what connects a device, valid for 10 minutes: the link that a PC takes (4.17), the same as a QR code for a phone's camera (4.14), and an address and a code to type. The page behind the link is open as long as the code works. **`docker exec cairn key`** prints the recovery key.
+  - **`docker exec cairn pair`** prints what connects a device, valid for 10 minutes: a link for a browser on that machine, one for other computers (4.17, 4.18), the same as a QR code for a phone's camera (4.14), and the code to type. The page behind the link is open as long as the code works. **`docker exec cairn key`** prints the recovery key.
   - **IPv4 only on the home network's port:** over IPv6, Docker can put its own address in place of the sender's, and Cairn only answers the home network.
-  - **Nothing counts as "the server's own PC"** (4.14), so any connected PC sets the server up (4.17). `CAIRN_ANY_PC_MANAGES` in the image says so.
+  - **Nothing counts as "the server's own PC"** (4.14), so any connected PC or browser sets the server up (4.17, 4.18). `CAIRN_ANY_PC_MANAGES` in the image says so.
   - **With each release** (2026-12-31) GitHub builds the image from the same commit on a Linux machine, tries it there, also as an update of the version before, and keeps it as `ghcr.io/shray-sharma/cairn:<version>` (`.github/workflows/image.yml`). The signed Android app in it comes from the owner's PC, through the draft. GitHub and not the owner's own machines, because that's real Linux, needs no login kept anywhere, and is free for a public repo. Publishing the release moves the tag `1` on to it, which the compose file asks for. So an update never goes to a new first number by itself, and the tag never goes back to an older version, which couldn't open a newer database.
+- **The pages for a browser** (4.18) are the desktop app's, built with `pnpm --filter @cairn/web build`, and come with the server: in the installer, in the image and in a deploy. `CAIRN_WEB` says where they are, and without them the server answers only the apps.
 - **Backups:** a nightly `VACUUM INTO` snapshot plus `data/audio/`, backed up with **restic** (encrypted before upload) to a second disk (`$BackupRoot` in `deploy/windows/common.ps1`, a separate physical disk from the live data). **Off-site:** a daily task under the owner's account (`deploy/windows/backup-offsite.ps1`, 21:30, catches up after the PC was off) mirrors the encrypted repository into Google Drive (the folder given to `backup-offsite-setup.ps1`); the service can't see the Drive folder, which is why it's a separate task. The restic password stays in the password manager, never in Drive. Retention: 14 daily, 8 weekly, 12 monthly snapshots (`restic forget --prune`). The backups contain mood history and voice recordings, so they are never stored unencrypted off the box. Runs at a set time when the PC is usually on (default 20:00), with a **catch-up run at startup** if the last successful backup is more than 24 h old. **Test a restore once** at M1.
 - **Resources:**
   - **On the desktop:** the server should stay small (well under 200 MB of RAM, with no CPU use at idle) so it never affects games. STT loads its model for a clip and lets go of it right after.
@@ -928,6 +954,8 @@ Check-ins come early so mood history starts accumulating as soon as possible. Af
 | M19 | What friends don't have yet. First the journal for everyone (4.9e), in three parts: typed entries; voice as a download, without a graphics card; key points as a choice of its own. Then events without Google, and restore, move and delete | An entry typed on a phone in airplane mode is in the PC's journal later, and one spoken on it becomes text on a PC without a graphics card |
 | M21 | Repeating tasks (4.2b), in two parts: the server and the PC; the phone, also offline | A task ticked has its next day on the calendar, and is a pick when that day starts |
 | M22 | Downloads and updates (4.16, §6): releases on GitHub, an Update button, a Google client of one's own | An installed Cairn gets the next version with Update, and nobody had to send a file |
+
+| M23 | Cairn in a browser (4.18): the pages from the server and a sign-in for them; check-ins, Capture, the journal and Glance there; Google and updates. Before the first public release (owner, 2027-01-01) | Someone with only a Linux machine and a phone gets from `docker compose up` to a check-in |
 
 **Scope warning:** the main way this project fails is never reaching daily use. M1 is the minimum useful system: keep it small, ship it, live with it, and only then build M2.
 

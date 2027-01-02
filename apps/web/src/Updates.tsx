@@ -16,9 +16,11 @@ import type { Pairing } from "./pairing.ts";
 import { canManage, useServer } from "./server-info.ts";
 import { onServersPc } from "./server-url.ts";
 import { SettingsGroup, SettingsRow, SwitchRow } from "./settings-ui.tsx";
+import { inBrowser } from "./shell.ts";
 import { OpenSettings } from "./SettingsLink.tsx";
 import { ageLabel } from "./time-text.ts";
 import { Button } from "./ui.tsx";
+import { newer } from "./versions.ts";
 
 /** Null until it's known, and for good where there are no updates. `at`: when that was (ms). */
 export function useUpdates(): (Updates & { at: number }) | null {
@@ -62,17 +64,13 @@ function useInstall() {
 const underWay = (found: string, progress: number) =>
   progress < 100 ? `Downloading Cairn ${found}, ${progress}%` : "Choose Yes when Windows asks";
 
-/** Cairn's versions are three numbers; anything else is never newer. */
-export function newer(version: string, than: string): boolean {
-  const [a, b] = [version, than].map((v) => /^(\d+)\.(\d+)\.(\d+)$/.exec(v)?.slice(1).map(Number));
-  if (!a || !b) return false;
-  const first = a.findIndex((n, i) => n !== b[i]);
-  return first >= 0 && a[first]! > b[first]!;
-}
+/** What a server on another machine should have: this app's version, or in a browser the newest. */
+export const wantedVersion = (updates: Updates | null): string | undefined =>
+  (inBrowser ? updates?.found : updates?.version) ?? undefined;
 
 /**
- * The version a server on another machine should be updated to, which an update here doesn't do: this
- * app's own (`version`). Null when it isn't behind, or isn't this PC's to look after.
+ * The version a server on another machine should be updated to, which an update here doesn't do.
+ * `version` is what it should have. Null when it isn't behind, or isn't this PC's to look after.
  */
 export const serverUpdate = (
   pairing: Pairing,
@@ -81,7 +79,7 @@ export const serverUpdate = (
 ): string | null =>
   server &&
   version &&
-  !onServersPc(pairing.server_url) &&
+  (inBrowser || !onServersPc(pairing.server_url)) &&
   canManage(pairing, server) &&
   newer(version, server.version)
     ? version
@@ -111,10 +109,10 @@ export function UpdateLine({ pairing, inSettings }: { pairing: Pairing; inSettin
   const server = useServer(pairing.device_id);
   if (!updates) return null;
   // One at a time, and this PC first: its next version is what the server then goes to.
-  if (updates.found && (!updates.later || updates.progress !== null)) {
+  if (!inBrowser && updates.found && (!updates.later || updates.progress !== null)) {
     return <AppUpdate found={updates.found} progress={updates.progress} />;
   }
-  const version = serverUpdate(pairing, server, updates.version);
+  const version = serverUpdate(pairing, server, wantedVersion(updates));
   // In Settings, the Server page has it.
   if (!version || inSettings) return null;
   return <ServerUpdate version={version} at={updates.at} />;
@@ -160,7 +158,7 @@ function AppUpdate({ found, progress }: { found: string; progress: number | null
   );
 }
 
-/** Settings > This PC. */
+/** Settings > This PC; in a browser Settings > Server, where it's the server that gets updated. */
 export function UpdateSettings() {
   const updates = useUpdates();
   const { error, install } = useInstall();
@@ -190,7 +188,7 @@ export function UpdateSettings() {
     <SettingsGroup title="Updates" error={error ?? (unreachable ? "Couldn't reach GitHub" : null)}>
       <SettingsRow label={`Cairn ${version}`} detail={state && <span role="status">{state}</span>}>
         {progress === null &&
-          (found ? (
+          (found && !inBrowser ? (
             <Button kind="primary" onClick={install}>
               Update
             </Button>
@@ -202,7 +200,7 @@ export function UpdateSettings() {
       </SettingsRow>
       <SwitchRow
         label="Check for updates every day"
-        detail="It asks GitHub, which sees this PC's IP address."
+        detail={`It asks GitHub, which sees this ${inBrowser ? "computer" : "PC"}'s IP address.`}
         checked={daily}
         onChange={(next) => void setUpdateChecks(next)}
       />

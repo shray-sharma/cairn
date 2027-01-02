@@ -83,15 +83,21 @@ async function portOf(inside: number): Promise<number> {
 
 const WINDOWS = "Mozilla/5.0 (Windows NT 10.0; Win64; x64)";
 
-type Answer = { status: number; body: string; sha256: string | null };
+type Answer = { status: number; body: string; cookie: string; sha256: string | null };
 
 /** Over TLS any certificate will do: its hash is what's checked. */
 function ask(
   url: string,
-  init: { method?: string; token?: string; body?: unknown; browser?: string } = {},
+  init: {
+    method?: string;
+    token?: string;
+    body?: unknown;
+    browser?: string;
+    headers?: Record<string, string>;
+  } = {},
 ) {
   return new Promise<Answer>((resolve, reject) => {
-    const { method = "GET", token, body, browser } = init;
+    const { method = "GET", token, body, browser, headers } = init;
     const options = {
       method,
       agent: false,
@@ -101,6 +107,7 @@ function ask(
         ...(token && { Authorization: `Bearer ${token}` }),
         ...(browser && { "User-Agent": browser }),
         ...(body !== undefined && { "Content-Type": "application/json" }),
+        ...headers,
       },
     };
     let sha256: string | null = null;
@@ -111,7 +118,8 @@ function ask(
         sha256 = fingerprint256.replaceAll(":", "").toLowerCase();
       }
       res.on("data", (chunk: Buffer) => (text += chunk.toString()));
-      res.on("end", () => resolve({ status: res.statusCode ?? 0, body: text, sha256 }));
+      const cookie = res.headers["set-cookie"]?.join("\n") ?? "";
+      res.on("end", () => resolve({ status: res.statusCode ?? 0, body: text, cookie, sha256 }));
       res.on("error", reject);
     };
     const req = url.startsWith("https")
@@ -161,15 +169,29 @@ async function ready() {
   at = { local: `http://127.0.0.1:${local}`, home: `127.0.0.1:${home}` };
 }
 
-/** What `docker exec cairn pair` prints: the link, and the same to type. */
+/** What `docker exec cairn pair` prints: two links, and the code to type. */
 async function pair() {
   const out = await must("exec", NAME, "pair");
   const [, code, hash] =
     /http:\/\/192\.168\.77\.7:4182\/#([0-9A-Z]{8})\.([\w-]{43})/.exec(out) ?? [];
   if (!code || !hash) throw new Error(`pair printed no link:\n${out}`);
   const sha256 = Buffer.from(hash, "base64url").toString("hex");
-  const [, typed] = /the address 192\.168\.77\.7 and the code ([\w-]+)\./.exec(out) ?? [];
-  return { code, sha256, typed, qr: out.includes("\u2580") };
+  const [, typed] = /type the code ([\w-]+)\./.exec(out) ?? [];
+  const [, here] = /http:\/\/localhost:4180\/#([\w-]+)/.exec(out) ?? [];
+  return { code, sha256, typed, here, qr: out.includes("\u2580") };
+}
+
+/** Opens Cairn's pages in a browser at this address, and connects it with what a link has. */
+async function useBrowser(origin: string, code: string) {
+  const page = await ask(`${origin}/`);
+  const [, script = ""] = /src="(\/assets\/[\w.-]+\.js)"/.exec(page.body) ?? [];
+  const pages = page.status === 200 && (await ask(`${origin}${script}`)).status === 200;
+  const headers = { Origin: origin, "Sec-Fetch-Site": "same-origin" };
+  const body = { code, name: "Firefox on Linux" };
+  const { cookie } = await ask(`${origin}/api/browser`, { method: "POST", headers, body });
+  const own = { headers: { Cookie: cookie.split(";")[0] ?? "" } };
+  const me = await ask(`${origin}/api/devices/me`, own);
+  return { pages, cookie, connected: me.status === 200 && me.body.includes("Firefox on Linux") };
 }
 
 /** The server's own port, over TLS with the one certificate that was in the link. */
@@ -275,8 +297,12 @@ async function tryIt(): Promise<void> {
     link.typed === withProof(`${link.code.slice(0, 4)}-${link.code.slice(4)}`, link.sha256),
     link.typed,
   );
-  const onPc = await ask(`http://${at.home}/`, { browser: WINDOWS });
-  check("a PC's browser gets the link to copy", onPc.body.includes("Connect to Home server"));
+  check("and a link for a browser on this machine", link.here === link.typed, link.here);
+  const onComputer = await ask(`http://${at.home}/`, { browser: WINDOWS });
+  check(
+    "a computer gets Cairn in its browser, or the link to copy",
+    ["In this browser", "In Cairn for Windows"].every((way) => onComputer.body.includes(way)),
+  );
   const plain = await ask(`http://${at.home}/api/server`);
   check("the app itself isn't there without TLS", plain.status === 404, plain);
 
@@ -306,6 +332,17 @@ async function tryIt(): Promise<void> {
   const phone = await connect(more.code ?? "", "Test phone", "phone");
   const refused = await overHome("/api/phone-link", { method: "POST", token: phone });
   check("a phone, connected with the typed code, may not", refused.status === 403, refused);
+
+  const local = await useBrowser(at.local, (await pair()).here ?? "");
+  check("the pages are there for a browser on this machine", local.pages);
+  check(
+    "it connects, and stays connected",
+    local.connected && /HttpOnly/i.test(local.cookie),
+    local,
+  );
+  const home = await useBrowser(`https://${at.home}`, (await pair()).typed ?? "");
+  check("so does one on the home network, over TLS", home.pages && home.connected, home);
+  check("its sign-in never goes without TLS", /^__Host-.*; Secure/i.test(home.cookie), home.cookie);
 
   const { only_folder: only } = await backupsOf(json, token);
   check(

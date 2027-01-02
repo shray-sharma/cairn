@@ -33,9 +33,12 @@ import { useGlance } from "./glance-data.ts";
 import { eventTime, placeAt } from "./tasks.ts";
 import { startDrag, useDropZone, useFold, useHideWork, usePairing } from "./hooks.ts";
 import { InlineCheckin } from "./InlineCheckin.tsx";
+import { useBackground } from "./browser/background.ts";
 import type { Pairing } from "./pairing.ts";
+import { Panels } from "./Panels.tsx";
 import { NotPaired } from "./SettingsLink.tsx";
 import { useExtras } from "./server-info.ts";
+import { inBrowser } from "./shell.ts";
 import {
   AddIcon,
   Button,
@@ -606,12 +609,15 @@ function ScreenTime({
 }) {
   // The shell sends whole minutes; the server (and ScreenByDevice) use seconds.
   const minutes = state.screen ?? { games: 0, youtube: 0, reddit: 0, other: 0 };
-  const pc = {
-    games: minutes.games * 60,
-    youtube: minutes.youtube * 60,
-    reddit: minutes.reddit * 60,
-    other: minutes.other * 60,
-  };
+  // A browser can't tell.
+  const pc = inBrowser
+    ? null
+    : {
+        games: minutes.games * 60,
+        youtube: minutes.youtube * 60,
+        reddit: minutes.reddit * 60,
+        other: minutes.other * 60,
+      };
   if (screenTotal(pc, phone) < 1 && state.stretch_minutes < 1) return null;
   return (
     <section className="glance-screen" aria-label="Screen time">
@@ -663,6 +669,7 @@ export function GlancePicture({ tasks }: { tasks: Task[] }) {
 
 export function Glance() {
   const { pairing } = usePairing();
+  useBackground(pairing ?? null);
   if (pairing === undefined) return null;
   // Anew for each pairing, so nothing stays from the last one.
   return <GlanceWindow key={pairing?.device_id} pairing={pairing} />;
@@ -730,19 +737,24 @@ function GlanceWindow({ pairing }: { pairing: Pairing | null }) {
           <IconButton label="Open Cairn" onClick={() => void trayAction("open")}>
             <AppWindowIcon />
           </IconButton>
-          <IconButton
-            label={prefs?.on_top ? "Don't keep on top" : "Keep on top"}
-            pressed={prefs?.on_top ?? false}
-            onClick={pin}
-          >
-            <PinIcon />
-          </IconButton>
-          <IconButton
-            label={hideKeys ? `Hide (${hideKeys})` : "Hide"}
-            onClick={() => void hideGlance()}
-          >
-            <XIcon />
-          </IconButton>
+          {/* A browser's window has its own ×, and can't stay on top. */}
+          {!inBrowser && (
+            <>
+              <IconButton
+                label={prefs?.on_top ? "Don't keep on top" : "Keep on top"}
+                pressed={prefs?.on_top ?? false}
+                onClick={pin}
+              >
+                <PinIcon />
+              </IconButton>
+              <IconButton
+                label={hideKeys ? `Hide (${hideKeys})` : "Hide"}
+                onClick={() => void hideGlance()}
+              >
+                <XIcon />
+              </IconButton>
+            </>
+          )}
         </span>
       </header>
 
@@ -819,6 +831,7 @@ function GlanceWindow({ pairing }: { pairing: Pairing | null }) {
         {state && <ScreenTime state={state} phone={today?.phone_screen_time ?? null} />}
       </div>
       {toasts.toast}
+      {inBrowser && <Panels />}
     </div>
   );
 }

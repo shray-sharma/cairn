@@ -170,6 +170,19 @@ export function copyMigrations(to: string): void {
   }
 }
 
+/** Cairn's pages for a browser, the same ones as in the desktop app. */
+export function buildPages(to: string): void {
+  const web = path.join(root, "apps", "web");
+  const vite = createRequire(path.join(web, "package.json")).resolve("vite/package.json");
+  const command = path.join(path.dirname(vite), "bin", "vite.js");
+  const args = ["build", "--outDir", path.resolve(to), "--emptyOutDir", "--logLevel", "warn"];
+  const { status } = spawnSync(process.execPath, [command, ...args], {
+    cwd: web,
+    stdio: "inherit",
+  });
+  if (status !== 0) throw new Error("the pages for a browser can't be built");
+}
+
 export type PackOptions = {
   /** Emptied first. Becomes one server folder on the PC. */
   stage: string;
@@ -184,6 +197,7 @@ export async function packServer({ stage, edition, setup }: PackOptions): Promis
   await bundle(dist, setup ?? path.join(server, "src/install/setup.ts"));
   copySqlite(path.join(dist, "node_modules"), "win32-x64");
   copyMigrations(path.join(stage, "drizzle"));
+  buildPages(path.join(stage, "web"));
   copyProgram(process.execPath, path.join(stage, "node.exe"), NODE_SHA256);
   copyProgram(findCommand("winsw"), path.join(stage, "cairn-server.exe"), WINSW_SHA256);
   copyProgram(findCommand("restic"), path.join(stage, "restic.exe"), RESTIC_SHA256);
@@ -223,7 +237,12 @@ export async function testServer(stage: string): Promise<number> {
   const port = await freePort();
   const started = performance.now();
   const child = spawn(node, [path.join(dist, "main.mjs")], {
-    env: { ...bare, CAIRN_DATA_DIR: path.join(data, "1"), CAIRN_PORT: String(port) },
+    env: {
+      ...bare,
+      CAIRN_DATA_DIR: path.join(data, "1"),
+      CAIRN_PORT: String(port),
+      CAIRN_WEB: path.join(stage, "web"),
+    },
     cwd: stage,
     stdio: ["ignore", "ignore", "pipe"],
   });
@@ -233,7 +252,12 @@ export async function testServer(stage: string): Promise<number> {
   try {
     while (performance.now() - started < 30_000 && child.exitCode === null) {
       const answer = await fetch(`http://127.0.0.1:${port}/healthz`).catch(() => null);
-      if (answer?.ok) return Math.round(performance.now() - started);
+      if (answer?.ok) {
+        const ms = Math.round(performance.now() - started);
+        const page = await fetch(`http://127.0.0.1:${port}/`);
+        if (!page.ok) throw new Error("the packed server doesn't have the pages for a browser");
+        return ms;
+      }
       await new Promise((resolve) => setTimeout(resolve, 100));
     }
     throw new Error(`the packed server didn't answer:\n${errors}`);

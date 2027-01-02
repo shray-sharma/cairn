@@ -2,7 +2,7 @@
 // README, "No native chrome"): hover hints for `data-tip` and the right-click menu. Installed once
 // per window by main.tsx.
 
-import { invoke } from "@tauri-apps/api/core";
+import { inBrowser, invoke } from "./shell.ts";
 
 const TIP_DELAY_MS = 600;
 
@@ -188,5 +188,6 @@ function installContextMenu() {
 
 export function installChrome() {
   installTips();
-  installContextMenu();
+  // A browser's own menu has more than Back and Reload, and what people expect of it.
+  if (!inBrowser) installContextMenu();
 }

@@ -20,6 +20,7 @@ import {
 import { uploadRecording, uploadTyped } from "./journal-upload.ts";
 import { duration, useRecorder, type Clip } from "./recorder.ts";
 import { useExtras } from "./server-info.ts";
+import { inBrowser } from "./shell.ts";
 import { noSound } from "./silence.ts";
 import { Button, IconButton, TextArea } from "./ui.tsx";
 
@@ -343,7 +344,8 @@ function Writing() {
       <Frame onClose={close}>
         <div className="journal-body">
           <p className="journal-line journal-kept" role="status">
-            Can't reach the server. The entry is kept on this PC and sent later.
+            Can't reach the server. The entry is kept {inBrowser ? "in this browser" : "on this PC"}{" "}
+            and sent later.
           </p>
           <div key="kept" className="journal-actions">
             <Button kind="secondary" autoFocus onClick={close}>

@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { ApiError, deleteDevice, getMe } from "./api.ts";
 import { clearPairing, type Pairing } from "./pairing.ts";
+import { useServer } from "./server-info.ts";
 import { FactRow, SettingsGroup, SettingsRow } from "./settings-ui.tsx";
+import { inBrowser, THIS_PC, THIS_PC_FIRST } from "./shell.ts";
 import { Button } from "./ui.tsx";
 import { anyUnsent, forgetUnsent } from "./unsent.ts";
 
@@ -57,7 +59,7 @@ function statusText(connection: Connection): string {
     case "unreachable":
       return "Can't reach the server";
     case "revoked":
-      return "This PC was removed";
+      return `${THIS_PC_FIRST} was removed`;
     case "error":
       return connection.message;
   }
@@ -74,6 +76,9 @@ const STATUS_CLASS = {
 /** This PC's connection to the server, and the way out of it. */
 export function Status({ pairing }: { pairing: Pairing }) {
   const { connection, check } = useConnection(pairing);
+  // A browser shows the address already.
+  const name = useServer(pairing.device_id)?.name;
+  const server = (inBrowser && name) || pairing.server_url;
   /** Disconnect was clicked: is it meant? */
   const [asking, setAsking] = useState<{ unsent: boolean } | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -93,13 +98,15 @@ export function Status({ pairing }: { pairing: Pairing }) {
       setError(`Couldn't disconnect: ${String(err)}`);
       return;
     }
+    // A browser can't sign out without the server, which took it off its list.
+    if (inBrowser) return;
     // Out of reach, it stays in the server's list, and can be removed on another device.
     await deleteDevice(pairing, pairing.device_id).catch(() => undefined);
   };
 
   return (
     <SettingsGroup title="Connection" error={error}>
-      <FactRow label="Server" value={pairing.server_url} />
+      <FactRow label="Server" value={server} />
       <FactRow
         label="Status"
         value={<span className={STATUS_CLASS[connection.kind]}>{statusText(connection)}</span>}
@@ -109,7 +116,7 @@ export function Status({ pairing }: { pairing: Pairing }) {
         </Button>
       </FactRow>
       <SettingsRow
-        label={asking ? "Disconnect this PC?" : "Disconnect this PC"}
+        label={`Disconnect ${THIS_PC}${asking ? "?" : ""}`}
         detail={
           asking?.unsent
             ? "Connecting it again takes a new code. What it hasn't sent yet is deleted."

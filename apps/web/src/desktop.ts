@@ -7,9 +7,8 @@ import {
   type AnswerRequest,
   type BasicLogRequest,
 } from "@cairn/shared";
-import { invoke } from "@tauri-apps/api/core";
-import { emit, listen } from "@tauri-apps/api/event";
 import { z } from "zod";
+import { emit, invoke, listen } from "./shell.ts";
 
 /** What the shell hands a check-in view: the slot and the cached schedule's basics. */
 export const CheckinContext = z.object({
