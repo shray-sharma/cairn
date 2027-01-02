@@ -111,7 +111,7 @@ An installed Cairn asks for the newest release of this repo once a day. To make 
 2. ```powershell
    pnpm release
    ```
-   It stops right away if something isn't ready: uncommitted or unpushed changes, a version that's already out, no key, or a private repo. Then it builds the installer, asks for the passwords of both keys, checks that the signature fits `update-key.pub`, and uploads the installer, `latest.json` and the Android app as a **draft**. It needs GitHub's `gh`, signed in.
+   It stops right away if something isn't ready: uncommitted or unpushed changes, a version that's already out, no key, or a private repo. Then it builds the installer, asks for the passwords of both keys (the Android key's near the start, the update key's at the end), checks that the signature fits `update-key.pub`, and uploads the installer, `latest.json` and the Android app as a **draft**. It needs GitHub's `gh`, signed in.
 
    After that GitHub builds the server's image for Docker with that Android app, and tries it on Linux, also as an update of the version before (`.github/workflows/image.yml`). That takes a few minutes, and `pnpm release` waits and says whether it works. The first time, it also asks you to make the image public.
 3. Try the installer from `dist\installer`.

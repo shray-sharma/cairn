@@ -6,7 +6,7 @@ import { createHash, createPublicKey, verify } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import path from "node:path";
-import { root } from "./pack.ts";
+import { forgetKeys, root } from "./pack.ts";
 
 /** Where the releases are. */
 export const REPOSITORY = "shray-sharma/cairn";
@@ -98,9 +98,13 @@ export function signInstaller(o: {
   rmSync(made, { force: true });
   const password = o.noPassword ? ["--password", ""] : [];
   const args = ["sign", "--private-key-path", o.key, "--app-version", o.version, ...password];
-  if (!signer([...args, o.installer], o.noPassword) || !existsSync(made)) {
-    throw new Error("The installer wasn't signed");
+  // A wrong password only asks again: the build before this takes minutes.
+  let signed = false;
+  for (let tries = o.noPassword ? 1 : 5; tries > 0 && !signed; tries -= 1) {
+    if (!o.noPassword) forgetKeys();
+    signed = signer([...args, o.installer], o.noPassword) && existsSync(made);
   }
+  if (!signed) throw new Error("The installer wasn't signed");
   const signature = readFileSync(made, "utf8").trim();
   rmSync(made);
   const publicKey = readFileSync(o.publicKey, "utf8");

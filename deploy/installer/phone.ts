@@ -13,7 +13,7 @@ import {
 import { homedir } from "node:os";
 import path from "node:path";
 import { inflateRawSync } from "node:zlib";
-import { root } from "./pack.ts";
+import { forgetKeys, root } from "./pack.ts";
 
 /** The key's name in its file. */
 export const ALIAS = "cairn";
@@ -59,6 +59,7 @@ function apksigner(args: string[], read = false): string {
 
 /** Signs an APK again, in place of the signature it has. apksigner asks for the key's password. */
 export function signApk(from: string, to: string, key: string): void {
+  forgetKeys();
   console.log("Signing the Android app. Type the password of its key.");
   const signer = ["--ks", key, "--ks-type", "PKCS12", "--ks-key-alias", ALIAS];
   apksigner(["sign", ...signer, "--v4-signing-enabled", "false", "--out", to, from]);

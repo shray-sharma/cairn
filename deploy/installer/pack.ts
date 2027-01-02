@@ -50,6 +50,16 @@ function copyProgram(from: string, to: string, expected: string): void {
   cpSync(from, to);
 }
 
+/**
+ * Drops the keys that were pressed until now. Before a password is asked for: the console keeps them
+ * during a build, and an Enter among them would answer with an empty password.
+ */
+export function forgetKeys(): void {
+  spawnSync("powershell.exe", ["-NoProfile", "-Command", "$Host.UI.RawUI.FlushInputBuffer()"], {
+    stdio: ["ignore", "ignore", "inherit"],
+  });
+}
+
 /** The file behind a command that winget installed, which is a link in the user profile. */
 function findCommand(name: string): string {
   for (const dir of (process.env.PATH ?? "").split(path.delimiter)) {
