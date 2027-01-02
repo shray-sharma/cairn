@@ -1,7 +1,7 @@
 // Cairn in a browser, from the server itself, without the desktop app (SPEC 4.18).
 import type { ScheduleSlot } from "@cairn/shared";
 import type { FrameLocator, Page } from "@playwright/test";
-import { expect, quiet, test } from "./fixture.ts";
+import { expect, quiet, showServersPort, test } from "./fixture.ts";
 import { BROWSER_CODE, NOW, TODAY } from "./mock-api.ts";
 
 test.use({
@@ -455,6 +455,7 @@ test.describe("connected", () => {
       await settings(page, "This browser");
       await expect(page.getByText("Connected as Firefox on Linux")).toBeVisible();
       await page.mouse.move(0, 0);
+      await showServersPort(page);
       await expect(page).toHaveScreenshot("settings-browser.png");
       const pages = page.getByRole("navigation", { name: "Settings" });
       await expect(pages.getByText("Breaks")).toHaveCount(0);
@@ -594,6 +595,7 @@ test.describe("connected", () => {
       await page.getByRole("button", { name: "Finish" }).click();
       await expect(page.getByText(/^Its address starts with http:/)).toBeVisible();
       await page.mouse.move(0, 0);
+      await showServersPort(page);
       await expect(page).toHaveScreenshot("google-address.png", { fullPage: true });
       await address.fill("http://127.0.0.1:4180/oauth/google?state=abc&code=4%2F0");
       await page.getByRole("button", { name: "Finish" }).click();

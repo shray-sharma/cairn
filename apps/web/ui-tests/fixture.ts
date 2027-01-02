@@ -44,6 +44,18 @@ export const test = base.extend<Fixtures & Options>({
   },
 });
 
+/**
+ * For a picture of a page that shows its own address: the server's port in place of the tests', which
+ * CAIRN_UI_PORT changes.
+ */
+export const showServersPort = (page: Page): Promise<void> =>
+  page.evaluate(() => {
+    const texts = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    for (let node = texts.nextNode(); node; node = texts.nextNode()) {
+      node.nodeValue = (node.nodeValue ?? "").replaceAll(`:${location.port}`, ":4180");
+    }
+  });
+
 /** An override for `open`: paired with a server at this address. */
 export const pairedWith = (server_url: string) => ({
   load_pairing: { server_url, device_id: "desktop-0001", token: "test-token" },

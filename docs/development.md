@@ -23,6 +23,7 @@ pnpm hooks:install
 | `node scripts/desktop-icons.ts` | Regenerate the Windows app and tray icons after a logo or token change |
 | `pnpm --filter @cairn/server dev` | Dev server on `127.0.0.1:4181`, data in `data/dev/`. Reads secrets (Google client) from the repo's `.env` if there is one |
 | `pnpm --filter @cairn/desktop dev` | Desktop app with hot reload (pair it with the dev server, `http://127.0.0.1:4181`) |
+| `pnpm --filter @cairn/web build` | The pages for a browser, which the dev server then has at `http://localhost:4181` |
 | `pnpm --filter @cairn/desktop build` | Release build: `apps/desktop/src-tauri/target/release/cairn-desktop.exe`. Install by copying it to `%LOCALAPPDATA%\Programs\Cairn\` (quit Cairn first); Start with Windows points there |
 | `pnpm --filter @cairn/server cli pair-code` | Print a one-time pairing code (10 min), for the first device. After that, Settings → Devices has **Add a device** |
 | `pnpm --filter @cairn/server cli devices` | List paired devices |
