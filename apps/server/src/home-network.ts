@@ -7,6 +7,7 @@ import { createAdaptorServer } from "@hono/node-server";
 import type { HomeNetworkResponse } from "@cairn/shared";
 import type { Certificate } from "./certificate.ts";
 import type { Db } from "./db/client.ts";
+import { activeDevices } from "./devices.ts";
 import { errorFields, type Logger } from "./log.ts";
 import { isHomeNetworkOn, keepHomeNetworkOn } from "./settings.ts";
 
@@ -164,7 +165,8 @@ type HomePortDeps = { db: Db; log: Logger; onDemand: boolean; serve: () => HomeN
 
 /**
  * When the server listens on the home network: from the start, or, `onDemand`, from the first time
- * a phone is about to be connected.
+ * a phone is about to be connected. A database from a server that always listened doesn't say that
+ * it's on, but it has that server's phones, and they look for it there.
  */
 export class HomePort {
   #network: HomeNetwork | null = null;
@@ -178,7 +180,8 @@ export class HomePort {
   /** With the server. Tailscale still works without it, so a problem here mustn't stop that. */
   start(): void {
     const { db, log, onDemand, serve } = this.#deps;
-    if (onDemand && !isHomeNetworkOn(db)) return;
+    const hasPhone = () => activeDevices(db).some((device) => device.kind === "phone");
+    if (onDemand && !isHomeNetworkOn(db) && !hasPhone()) return;
     try {
       this.#network = serve();
     } catch (err) {

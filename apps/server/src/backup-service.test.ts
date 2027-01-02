@@ -1,5 +1,6 @@
 import { execFileSync } from "node:child_process";
 import {
+  appendFileSync,
   copyFileSync,
   existsSync,
   mkdirSync,
@@ -595,6 +596,30 @@ describe("a backup", () => {
   });
 });
 
+describe("the off-site copy of backups that are set up in Settings", () => {
+  it("counts once it was set up", async () => {
+    const s = await setup();
+    const folder = s.make("backups");
+    await s.put(folder, KEY);
+    await s.recorded(2);
+    expect((await s.status()).leaves).toEqual([]);
+    expect(await s.alerts()).toEqual([]);
+
+    // offsite.ps1 logs next to the folder.
+    const log = `${folder}-offsite.log`;
+    writeFileSync(log, "2027-01-10T21:30:02 copied (robocopy 1)\n");
+    expect((await s.status()).leaves).toEqual([{ id: "offsite_backup", on: true }]);
+    appendFileSync(log, "2027-01-10T21:31:02 failed (robocopy 16)\n");
+    expect((await s.alerts()).map((a) => a.id)).toEqual(["offsite_failed"]);
+
+    // The copy is of the folder from before.
+    s.advance(1000);
+    await s.put(s.make("elsewhere"));
+    await s.recorded(4);
+    expect((await s.status()).leaves).toEqual([]);
+  });
+});
+
 describe("backups that are set up in the environment", () => {
   it("run as before, can't be changed, and are checked", async () => {
     const root = mkdtempSync(path.join(tmpdir(), "cairn-fixed-"));
@@ -619,7 +644,7 @@ describe("backups that are set up in the environment", () => {
     for (const call of s.fake.calls) expect(call.env).toEqual({ ...env, GOMAXPROCS: "2" });
     expect((await s.status()).backups.checked_at).toBe(s.now().toISOString());
 
-    // The off-site copy only counts here.
+    // Here there always has to be an off-site copy.
     expect((await s.alerts()).map((a) => a.id)).toEqual(["offsite_missing"]);
     const log = path.join(root, "cairn-offsite.log");
     writeFileSync(log, "2027-01-10T21:30:02 Drive folder not found\n");

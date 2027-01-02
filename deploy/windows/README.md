@@ -131,6 +131,8 @@ ffmpeg isn't needed: it's part of the download.
 
 ## Moving the server to another PC
 
+This sets the scripts up on the new PC too. To change to the installer on the way, which needs none of the programs below, see **Move here from the scripts** in `../installer/README.md`.
+
 The drive with the backups moves along and stays `D:` (`$BackupRoot` in `common.ps1`). Never run the server on both PCs.
 
 On the old PC:

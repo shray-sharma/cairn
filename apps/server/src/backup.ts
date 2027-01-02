@@ -228,10 +228,15 @@ export class BackupService {
     };
   }
 
-  /** The off-site copy's log, where there can be one: it's a copy of a `fixed` server's backups. */
+  /**
+   * The off-site copy's log. A `fixed` server always has to have one. Otherwise it's only there if
+   * somebody set the copy up (deploy/installer/offsite.ps1).
+   */
   offsite(): (() => OffsiteStatus | null) | undefined {
-    const setup = this.#fixed();
-    return setup ? () => readOffsiteStatus(setup.folder) : undefined;
+    const setup = this.#current();
+    if (!setup) return undefined;
+    const log = offsiteLog(setup);
+    return setup.fixed || existsSync(log) ? () => readOffsiteStatus(log) : undefined;
   }
 
   status(): BackupsPayload {
@@ -532,9 +537,9 @@ export type OffsiteStatus = {
 };
 
 /**
- * Reads deploy/windows/backup-offsite.ps1's log: one line a run, "<local time> copied (...)" or
- * "<local time> <why it failed>". The times have no offset; the server runs on the same PC, so
- * they're read as local time.
+ * Reads the log of backup-offsite.ps1 (deploy/windows) or offsite.ps1 (deploy/installer): one line a
+ * run, "<local time> copied (...)" or "<local time> <why it failed>". The times have no offset; the
+ * server runs on the same PC, so they're read as local time.
  */
 export function parseOffsiteLog(text: string): OffsiteStatus {
   let last: OffsiteStatus["last"] = null;
@@ -552,11 +557,17 @@ export function parseOffsiteLog(text: string): OffsiteStatus {
 }
 
 /**
- * The script logs next to the backup folder: <repository>\..\..\cairn-offsite.log
- * (D:\Backup\cairn-offsite.log for D:\Backup\Cairn\restic). Null when there's no log yet.
+ * Both scripts log next to the backup folder: D:\Backup\cairn-offsite.log for
+ * D:\Backup\Cairn\restic, and D:\Cairn backup-offsite.log for D:\Cairn backup.
  */
-export function readOffsiteStatus(repository: string): OffsiteStatus | null {
-  const file = path.join(path.dirname(path.dirname(repository)), "cairn-offsite.log");
+function offsiteLog({ fixed, folder }: Pick<Setup, "fixed" | "folder">): string {
+  return fixed
+    ? path.join(path.dirname(path.dirname(folder)), "cairn-offsite.log")
+    : `${path.resolve(folder)}-offsite.log`;
+}
+
+/** Null when there's no log yet. */
+function readOffsiteStatus(file: string): OffsiteStatus | null {
   try {
     return parseOffsiteLog(readFileSync(file, "utf8"));
   } catch {

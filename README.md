@@ -46,7 +46,7 @@ Anything else leaves your devices only if you turn it on:
 | Voice and key points | Nothing about you. Their files are downloaded from Hugging Face and GitHub, and then run on your PC or server |
 | Tailscale, to sync away from home | Tailscale sees which of your devices connect, and when. It can't read what they send |
 | Unpack, which finds tasks in a text or a screenshot | That text or picture goes to Anthropic, with your own API key. It's off unless you set one up |
-| The off-site backup script, if you run Cairn from its source | The encrypted backups go to your Google Drive |
+| [The off-site copy](deploy/installer/README.md#copy-the-backups-to-google-drive) of your backups | The encrypted backups go to your Google Drive, or another folder you choose |
 
 **Settings > Server** lists everything that leaves your own server.
 

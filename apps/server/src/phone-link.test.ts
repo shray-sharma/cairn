@@ -18,7 +18,7 @@ import {
 } from "@cairn/shared";
 import { createApp } from "./app.ts";
 import { loadCertificate } from "./certificate.ts";
-import { createPairingCode } from "./devices.ts";
+import { activeDevices, createPairingCode, revokeDevice } from "./devices.ts";
 import { HomePort, serveHomeNetwork } from "./home-network.ts";
 import { readPhoneApp } from "./phone-app.ts";
 import { chooseAddress, PhoneLinks, waysIn } from "./phone-link.ts";
@@ -143,6 +143,7 @@ function setup(options: Options = {}) {
   };
   return {
     ...server,
+    db,
     start,
     pair,
     join,
@@ -303,6 +304,20 @@ describe("a home network that's off until there's a phone", () => {
     // It only listens: the page was closed by the restart.
     const url = `http://127.0.0.1:${restarted.home.listening()?.port}/`;
     expect(text(await request(url))).toContain("This page has closed.");
+  });
+
+  it("is on from the start for the phones of a server that moved here", async () => {
+    const s = setup({ onDemand: true });
+    await s.join("phone");
+    const moved = s.start();
+    await vi.waitFor(() => expect(moved.home.listening()).not.toBeNull());
+
+    // Not for a PC, or for a phone that was removed.
+    await s.join("desktop");
+    for (const { id, kind } of activeDevices(s.db)) {
+      if (kind === "phone") revokeDevice(s.db, id, s.now());
+    }
+    expect(s.start().home.listening()).toBeNull();
   });
 
   it("stays off when the port is taken, until it's free", async () => {

@@ -34,7 +34,7 @@ The service is `cairn-server`, on port 4180 or the next free one of 4200, 4210 a
 
 A server folder also has `restic.exe` for the backups, the program for voice in `voice`, the Android app in `phone`, and `google.json` with the Google client, if the installer was built with one. One that's entered in Settings > Calendar is in `...\data\server`. So is the last one an installer brought, once an update comes without (`google-kept.json`), and it's used until an installer brings one again.
 
-**Phones** connect on the server's port + 2 (4182). Nothing listens there until a phone is first connected. The firewall rule has the service's name as its id. It lets only that server's `node.exe` be reached, on that port, on networks Windows has as private, from the same network. If Windows refuses the rule, for example on a company's PC, everything but phones works, and `setup.log` says `no firewall rule`.
+**Phones** connect on the server's port + 2 (4182). Nothing listens there until a phone is first connected, unless the database came from another server with its phones. The firewall rule has the service's name as its id. It lets only that server's `node.exe` be reached, on that port, on networks Windows has as private, from the same network. If Windows refuses the rule, for example on a company's PC, everything but phones works, and `setup.log` says `no firewall rule`.
 
 Removing Cairn in Windows' settings keeps `C:\ProgramData\Cairn`.
 
@@ -209,3 +209,113 @@ It needs the folder with the backups, the recovery key, and the same version of 
 7. Set up backups again in Settings, in another folder. The old one only opens with the old key.
 
 **Phones** that were connected still work, because the database knows them and the certificate is the same. On the same Wi-Fi as before they find the new PC by themselves, if its port is the same: `config.json` has it, and it's 4180 on nearly every PC. Connect a phone again if the port or the Wi-Fi is another one, or if the backup had no `tls`.
+
+## Copy the backups to Google Drive
+
+Cairn's backups are on a drive in the same PC. `offsite.ps1` in this folder, which isn't in the installer, copies them to another place every evening, for example to Google Drive's folder. They stay encrypted, and the recovery key isn't copied: without it, nobody can open the copy.
+
+On the server's PC, signed in as the person whose Google Drive it is, and not in an admin terminal:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File offsite.ps1 -From 'D:\Cairn backup' -To 'G:\My Drive\Cairn backup'
+```
+
+`-From` is the folder in Settings > Server. `-To` is a new folder, which the script makes. It copies once right away and says whether that worked. After that the task **Cairn off-site copy** does it every day at 21:30, or as soon as the PC is on and somebody is signed in.
+
+- **It only goes one way.** Something deleted in Drive is there again the next evening, and the backups themselves aren't touched. Drive's own sync of a folder would delete them too.
+- **It won't delete anything else.** It refuses a folder with other files or other backups in it, and it copies nothing if the backups are gone.
+- **Cairn tells you** if a copy failed, or if there was none for 3 days. It reads that in `D:\Cairn backup-offsite.log`, next to the backups. Settings > Server then also lists the copy under what leaves your server.
+- **After choosing another folder for the backups,** run it again with that one, and with a new folder for the copy.
+- **To stop it,** remove the task and delete the log:
+
+  ```powershell
+  Unregister-ScheduledTask 'Cairn off-site copy' -Confirm:$false
+  Remove-Item 'D:\Cairn backup-offsite.log'
+  ```
+
+## Move here from the scripts
+
+For a server that was set up with `deploy/windows` and moves to another PC with the installer. Nothing is deleted on the old PC, so it's the way back. Never run both servers at once.
+
+**The old PC**
+
+1. Open Cairn on every device, so that nothing is waiting to be sent.
+2. In an admin terminal (PowerShell 7), remove the service and the task for the off-site copy. The data stays.
+
+   ```powershell
+   pwsh -File deploy\windows\uninstall.ps1
+   Unregister-ScheduledTask 'Cairn off-site backup' -Confirm:$false
+   ```
+
+**The new PC**
+
+3. Install Cairn, in the old server's version or a newer one. Do this before the data is there: the installer refuses a folder that already has some. Leave Cairn's setup pages alone.
+4. In an admin terminal, make a folder for what's coming. Only administrators can open it.
+
+   ```powershell
+   $data = 'C:\ProgramData\Cairn\data'
+   New-Item -ItemType Directory "$data\moved"
+   ```
+
+5. **From the old PC,** in an admin terminal, copy the database, the recordings and the certificate into it. With SSH, and the new PC's name in place of `new-pc`:
+
+   ```powershell
+   Set-Location C:\ProgramData\cairn\data
+   $files = (Get-Item cairn.db*, audio, tls -ErrorAction SilentlyContinue).Name
+   scp -r $files 'new-pc:C:/ProgramData/Cairn/data/moved'
+   ```
+
+   A USB drive works too. Delete them from it afterwards, because they aren't encrypted.
+
+6. **On the new PC again,** put them in place. If there never were recordings or a phone, `audio` or `tls` isn't there, and that's fine.
+
+   ```powershell
+   Get-Item "$data\moved\cairn.db"
+   Stop-Service cairn-server
+   New-Item -ItemType Directory "$data\before-restore"
+   Move-Item "$data\people\1\cairn.db*" "$data\before-restore"
+   Copy-Item "$data\moved\cairn.db*" "$data\people\1"
+   Copy-Item "$data\moved\audio" "$data\people\1" -Recurse -Force
+   Copy-Item "$data\moved\tls" "$data\server" -Recurse -Force
+   Start-Service cairn-server
+   ```
+
+   Go on past the first line only if it shows the file. A few seconds later the server answers:
+
+   ```powershell
+   Invoke-RestMethod http://127.0.0.1:4180/healthz
+   ```
+
+7. Run the installer again. This connects the app on this PC.
+8. For away from home: `tailscale serve --bg --yes 4180`, see `../tailscale.md`.
+
+**The devices**
+
+9. **The old PC's app** still looks for a server on its own PC. In Settings > This PC, choose **Disconnect**, and quit Cairn in the tray. Delete its folder (`%LOCALAPPDATA%\Programs\Cairn`), run the installer with **My server is on another machine** ticked, and connect it with a code. In Settings > This PC, turn **Start with Windows** off and on once, because Windows still has the old folder. Then remove the PC's old entry from the devices.
+
+   A code comes from **Add a device** in Settings > Devices on the new PC, or from an admin terminal there, also over SSH:
+
+   ```powershell
+   $server = (Get-Item 'C:\Program Files\Cairn\server-?').FullName
+   $env:CAIRN_DATA_DIR = "$data\people\1"
+   $env:CAIRN_SERVER_DIR = "$data\server"
+   & "$server\node.exe" "$server\app\dist\cli.mjs" pair-code
+   ```
+
+10. **Phones** still work, because the database knows them and the certificate is the same. On the same Wi-Fi they find the new PC by themselves.
+
+**What was in `.env` or on the old PC's graphics card**
+
+11. **Google Calendar:** enter the same client in Settings > Calendar. The sign-in works again with it.
+12. **The address for away from home,** in Settings > Devices.
+13. **Voice and key points:** download them in Settings > Journal. They run on the processor.
+14. **Claude** isn't there on an installed server. Capture works without it: you type the event or task yourself.
+15. **Backups:** on the new PC itself, choose a new folder in Settings > Server, and keep the new recovery key. The old backups stay as they are and only open with the old password. Then set up the copy to Google Drive, above, also in a new folder.
+
+**When everything is there,** delete the copies on the new PC. They aren't encrypted:
+
+```powershell
+Remove-Item "$data\moved", "$data\before-restore" -Recurse -Force
+```
+
+**To go back,** stop the service on the new PC (`Stop-Service cairn-server`, and `Set-Service cairn-server -StartupType Disabled`), and run `deploy\windows\install.ps1` on the old one. What was entered in between is only on the new PC.
