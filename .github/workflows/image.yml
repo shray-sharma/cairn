@@ -12,7 +12,7 @@ on:
   workflow_dispatch:
     inputs:
       release:
-        description: The draft release it's for, such as v1.6.0 (empty only builds and tries it)
+        description: The draft release it's for, such as v1.7.0 (empty only builds and tries it)
         type: string
         default: ""
   release:

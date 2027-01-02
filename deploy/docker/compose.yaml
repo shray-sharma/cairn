@@ -10,7 +10,7 @@ name: cairn
 
 services:
   cairn:
-    # The newest 1.x. For one that stays as it is, CAIRN_VERSION=1.6.0 in .env
+    # The newest 1.x. For one that stays as it is, CAIRN_VERSION=1.7.0 in .env
     image: ghcr.io/shray-sharma/cairn:${CAIRN_VERSION:-1}
     container_name: cairn
     hostname: cairn

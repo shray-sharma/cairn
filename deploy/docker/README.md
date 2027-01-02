@@ -50,7 +50,7 @@ That never goes to 2.0 by itself: a new first number means that you have to do s
 **If a new version doesn't work for you,** go back to the one before, with its number in `.env`:
 
 ```
-CAIRN_VERSION=1.6.0
+CAIRN_VERSION=1.7.0
 ```
 
 Then `docker compose up -d`. It stays on that version until you take the line out again.
@@ -71,7 +71,7 @@ docker compose up -d
 | `CAIRN_NAME` | `Home server` | The name your devices show |
 | `CAIRN_DATA` | `cairn-data`, a Docker volume | Your entries and recordings. A folder works too, on a Linux drive: `./data` or `/mnt/ssd/cairn`. Not one on a Windows or network drive, which can damage the database |
 | `CAIRN_BACKUPS` | `./backups` | Where encrypted backups go. Best on another drive |
-| `CAIRN_VERSION` | `1`, the newest 1.x | One version to stay on, such as `1.6.0` |
+| `CAIRN_VERSION` | `1`, the newest 1.x | One version to stay on, such as `1.7.0` |
 
 A new, empty folder is given to user 1000, which the server runs as. If yours already has something in it, do that yourself: `sudo chown -R 1000:1000 <folder>`
 
