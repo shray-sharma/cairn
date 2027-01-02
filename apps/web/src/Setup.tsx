@@ -145,8 +145,8 @@ function stepsFor(pairing: Pairing, server: ServerInfo | null): Step[] {
     ...(extras?.voice ? [JournalStep] : []),
     ...(extras?.key_points ? [KeyPointsStep] : []),
     ...SHORTCUTS,
-    // On a server from the installer, the app there picks the folder.
-    ...(inBrowser && !server?.in_container ? [] : [BackupsStep]),
+    // The folder is picked on the server's own PC. A container has only the one.
+    ...(serverIsHere(pairing.server_url) || server?.in_container ? [BackupsStep] : []),
     PhoneStep,
   ];
 }

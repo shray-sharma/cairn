@@ -143,7 +143,7 @@ function main() {
     phoneAppDir,
     webDir,
     name: config.name,
-    anyPcManages: config.anyPcManages,
+    inContainer: config.inContainer,
     backups,
     diskEncrypted: () => disk.encrypted,
   });

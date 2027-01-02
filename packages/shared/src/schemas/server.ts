@@ -50,10 +50,10 @@ export const ServerInfo = z
     /** The same for key points. */
     key_points_available: z.boolean().optional(),
     /**
-     * The device that asks may add phones, set backups up, and set the address for away from home
-     * and the Google client. On a server that came with the installer that's only the desktop app on
-     * the same PC; on one in a container, any desktop app. Missing from servers before 1.6: go by
-     * the first.
+     * The device that asks may add phones, and set the address for away from home and the Google
+     * client: any desktop app or browser, but no phone. A server up to 1.7.0 that isn't in a container
+     * says it only to the desktop app on its own PC. Missing from servers before 1.6: the same. Backups
+     * are set up on the server's own PC, or for one in a container on any PC.
      */
     can_manage: z.boolean().optional(),
     /**

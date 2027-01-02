@@ -69,8 +69,10 @@ export const wantedVersion = (updates: Updates | null): string | undefined =>
   (inBrowser ? updates?.found : updates?.version) ?? undefined;
 
 /**
- * The version a server on another machine should be updated to, which an update here doesn't do.
- * `version` is what it should have. Null when it isn't behind, or isn't this PC's to look after.
+ * The version a server in Docker should be updated to, which an update here doesn't do. `version` is
+ * what it should have. Null when it isn't behind, or isn't this PC's to look after. One on a Windows
+ * PC is updated there. A server from before 1.7 doesn't say which it is: then it's in Docker, because
+ * no other let another PC manage it.
  */
 export const serverUpdate = (
   pairing: Pairing,
@@ -81,6 +83,7 @@ export const serverUpdate = (
   version &&
   (inBrowser || !onServersPc(pairing.server_url)) &&
   canManage(pairing, server) &&
+  server.in_container !== false &&
   newer(version, server.version)
     ? version
     : null;

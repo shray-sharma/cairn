@@ -327,6 +327,7 @@ async function tryIt(): Promise<void> {
 
   // What another machine's owner can only do from a connected PC.
   check("a connected PC may set the server up", info.can_manage === true);
+  check("it says that it's in a container", info.in_container === true);
   const more = (await json("/api/phone-link", { method: "POST", token })) as PhoneLink;
   check("it gets a phone's link", more.url.startsWith(`http://${ADDRESS}:4182/#`), more);
   const phone = await connect(more.code ?? "", "Test phone", "phone");

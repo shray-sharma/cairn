@@ -451,7 +451,7 @@ describe("the recovery key and the folder", () => {
   });
 
   it("of a server in a container are for any PC, but the key for none", async () => {
-    const s = await setup({ app: { anyPcManages: true } });
+    const s = await setup({ app: { inContainer: true } });
     const folder = s.make("backups");
     const from: From = { env: { incoming: { socket: { remoteAddress: "192.168.1.30" } } } };
     const phone = { ...from, token: await s.join("phone") };
@@ -463,6 +463,16 @@ describe("the recovery key and the folder", () => {
     }
     // `docker exec cairn key` reads it there.
     expect(s.backups.key()).toBe(KEY);
+  });
+
+  it("are only for the server's own PC, though any PC may do the rest", async () => {
+    const s = await setup();
+    const body = { folder: s.make("backups"), key: KEY };
+    const from: From = { env: { incoming: { socket: { remoteAddress: "192.168.1.30" } } } };
+    expect((await s.call("PUT", "/api/backups", body, from)).status).toBe(403);
+    expect(readdirSync(body.folder)).toEqual([]);
+    expect((await s.call("PUT", "/api/backups", body)).status).toBe(200);
+    expect((await s.call("GET", "/api/backups/key", undefined, from)).status).toBe(403);
   });
 
   it("can be one folder only, chosen outside of the container", async () => {
@@ -667,7 +677,7 @@ describe("GET /api/server/status", () => {
     });
   });
 
-  it("tells phones where it is in Tailscale, once its own PC said so", async () => {
+  it("tells phones where it is in Tailscale, once a PC said so", async () => {
     const s = await setup();
     const phone = await s.join("phone");
     const known = async () => {

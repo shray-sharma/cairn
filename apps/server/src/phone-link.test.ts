@@ -110,7 +110,6 @@ function setup(options: Options = {}) {
       name: NAME,
       phoneAppDir,
       phoneLinks,
-      anyPcManages: inContainer,
       homeNetwork: () => home.info(),
     });
     home.start();
@@ -335,26 +334,16 @@ describe("a home network that's off until there's a phone", () => {
 });
 
 describe("POST /api/phone-link", () => {
-  it("is only for the desktop app on the PC", async () => {
+  it("is for any PC, but not for a phone", async () => {
     const s = setup({ onDemand: true });
-    const token = await s.join("desktop");
-    const answers = [
-      await s.ask(await s.join("phone")),
-      await s.ask(token, { "X-Forwarded-For": "100.64.0.2" }),
-      await s.ask(token, {}, { incoming: { socket: { remoteAddress: "192.168.1.30" } } }),
-    ];
-    for (const answer of answers) {
-      expect(answer.status).toBe(403);
-      expect(ErrorResponse.parse(await answer.json()).error).toBe("only_on_the_pc");
-    }
-    expect(s.home.listening()).toBeNull();
-  });
-
-  it("is for any PC when the server is in a container, but not for a phone", async () => {
-    const s = setup({ inContainer: true });
     const elsewhere = { incoming: { socket: { remoteAddress: "192.168.1.30" } } };
-    expect((await s.ask(await s.join("desktop"), {}, elsewhere)).status).toBe(200);
-    expect((await s.ask(await s.join("phone"), {}, elsewhere)).status).toBe(403);
+    const refused = await s.ask(await s.join("phone"), {}, elsewhere);
+    expect(refused.status).toBe(403);
+    expect(ErrorResponse.parse(await refused.json()).error).toBe("only_on_a_pc");
+    expect(s.home.listening()).toBeNull();
+    const pc = await s.join("desktop");
+    expect((await s.ask(pc, {}, elsewhere)).status).toBe(200);
+    expect((await s.ask(pc, { "X-Forwarded-For": "100.64.0.2" })).status).toBe(200);
   });
 
   it("gives the address and the code to type, too", async () => {

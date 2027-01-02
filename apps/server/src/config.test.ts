@@ -177,20 +177,20 @@ describe("loadConfig", () => {
     });
   });
 
-  it("lets a container say its name, its one backup folder, and that any PC may set it up", () => {
+  it("lets a container say that it is one, its name, and its one backup folder", () => {
     const env = { CAIRN_DATA_DIR: tempDir() };
     expect(loadConfig(env)).toMatchObject({
       name: undefined,
-      anyPcManages: false,
+      inContainer: false,
       backupFolder: undefined,
     });
     const backups = tempDir();
-    const container = { ...env, CAIRN_ANY_PC_MANAGES: "1", CAIRN_BACKUP_DIR: backups };
+    const container = { ...env, CAIRN_IN_CONTAINER: "1", CAIRN_BACKUP_DIR: backups };
     expect(
       loadConfig({ ...container, CAIRN_NAME: " Home server ", CAIRN_BACKUP_NAME: "./backups" }),
     ).toMatchObject({
       name: "Home server",
-      anyPcManages: true,
+      inContainer: true,
       backupFolder: { folder: backups, name: "./backups" },
     });
     expect(loadConfig(container).backupFolder?.name).toBe(backups);

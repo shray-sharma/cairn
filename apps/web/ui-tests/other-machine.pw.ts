@@ -189,6 +189,7 @@ test("add a PC: the address and the code that the camera's link has", async ({
 });
 
 test("a PC that may not manage the server gets a code to type", async ({ page, open, api }) => {
+  // One on Windows up to 1.7.0.
   api.server = { ...api.server, can_manage: false };
   api.on("createPairingCode", () => ({
     code: "K7QM-4XRT-9GHP",
@@ -200,6 +201,36 @@ test("a PC that may not manage the server gets a code to type", async ({ page, o
   await button(page, "Add a device").click();
   await expect(section(page, "Add a PC")).toContainText("192.168.1.50");
   await expect(section(page, "Add a PC")).toContainText("K7QM-4XRT-9GHP");
+});
+
+test.describe("a server on another Windows PC", () => {
+  test("is set up from here, but for its backups", async ({ page, open, api }) => {
+    api.newServer();
+    api.miniPc();
+    await open("", ON_ANOTHER_PC);
+    await toShortcuts(page);
+    await button(page, "Next").click();
+    await expect(title(page, "Your phone")).toBeVisible();
+  });
+
+  test("Settings: everything but the backups' folder and key", async ({ page, open, api }) => {
+    api.newServer({ setUp: true, google: true });
+    api.miniPc();
+    await open("", ON_ANOTHER_PC);
+    await openPage(page, "Server");
+    await expect(row(page, "Backups are off")).toContainText(
+      "Set them up in Cairn on the server's PC",
+    );
+    await expect(button(page, "Set up")).toHaveCount(0);
+    const pages = page.getByRole("navigation", { name: "Settings" });
+    await pages.getByRole("button", { name: "Calendar" }).click();
+    await expect(button(page, "Connect")).toBeVisible();
+    await pages.getByRole("button", { name: "Devices" }).click();
+    const away = section(page, "Away from home");
+    await expect(away.getByRole("button", { name: "Set up" })).toBeVisible();
+    await button(page, "Add a device").click();
+    await expect.poll(() => sent(api, "createPhoneLink")).toHaveLength(1);
+  });
 });
 
 test("syncing away from home: its address is typed, and checked", async ({ page, open, api }) => {

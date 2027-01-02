@@ -4122,7 +4122,7 @@
     },
     "/api/backups": {
       "put": {
-        "summary": "Sets backups up, or moves them to another folder. Only for a device that can manage the server (403). 409 if the folder has backups with another key.",
+        "summary": "Sets backups up, or moves them to another folder. Only on the server's own PC, or for one in a container on any PC (403). 409 if the folder has backups with another key.",
         "security": [
           {
             "bearer": []
@@ -7073,7 +7073,7 @@
     },
     "/api/calendar/client": {
       "put": {
-        "summary": "Enter the Google client to sign in with, if the server came without one. Only on the server's own PC, and not while a calendar is connected.",
+        "summary": "Enter the Google client to sign in with, if the server came without one. Only for a device that can manage the server (403), and not while a calendar is connected.",
         "security": [
           {
             "bearer": []

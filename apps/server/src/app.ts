@@ -175,8 +175,8 @@ export type AppDeps = {
   webDir?: string;
   /** The computer's name; the real one by default. */
   name?: string | undefined;
-  /** Any connected desktop app may do what's otherwise only for the one on the server's own PC. */
-  anyPcManages?: boolean;
+  /** It runs in a container. */
+  inContainer?: boolean;
   now?: () => Date;
 };
 
@@ -243,6 +243,10 @@ const onThePc = (c: AppContext) => c.get("device").kind === "desktop" && isDirec
 const onlyOnThePc = (c: Context) =>
   fail(c, 403, "only_on_the_pc", "That's only possible on the server's own PC");
 
+/** Whether the device that asks may set the server up: any desktop app or browser, but no phone. */
+const canManage = (c: AppContext) => c.get("device").kind === "desktop";
+const onlyOnAPc = (c: Context) => fail(c, 403, "only_on_a_pc", "That's only possible on a PC");
+
 const BACKUP_REFUSALS: Record<Refusal, [400 | 409, string]> = {
   key_missing: [400, "The recovery key is missing"],
   folder_missing: [400, "There's no such folder"],
@@ -292,9 +296,6 @@ export function createApp(deps: AppDeps) {
   const pairFailures = new FailureLimiter(10, 10 * 60 * 1000);
   const openApiDocument = buildOpenApiDocument();
   const changes = new Changes();
-  /** Whether the device that asks may set the server up. */
-  const canManage = (c: AppContext) =>
-    deps.anyPcManages ? c.get("device").kind === "desktop" : onThePc(c);
   const google = deps.google ?? new GoogleCalendar({ db, log, client: undefined, redirectUri: "" });
 
   /** What writes key points right now, if anything does. */
@@ -467,7 +468,7 @@ export function createApp(deps: AppDeps) {
   });
 
   handle(routes.createPhoneLink, async ({ c }) => {
-    if (!canManage(c)) return onlyOnThePc(c);
+    if (!canManage(c)) return onlyOnAPc(c);
     const link = (await deps.phoneLinks?.create()) ?? "no_network";
     if (link === "no_network") return fail(c, 409, link, "This PC isn't on a home network");
     if (link === "port_taken") {
@@ -488,7 +489,7 @@ export function createApp(deps: AppDeps) {
   }));
 
   handle(routes.setTailscale, ({ c, body }) => {
-    if (!canManage(c)) return onlyOnThePc(c);
+    if (!canManage(c)) return onlyOnAPc(c);
     setTailscaleUrl(db, body.url);
     return { url: getTailscaleUrl(db) };
   });
@@ -533,8 +534,7 @@ export function createApp(deps: AppDeps) {
     voice_available: deps.voice !== undefined,
     key_points_available: deps.points !== undefined,
     can_manage: canManage(c),
-    // Only there may any PC manage it.
-    in_container: deps.anyPcManages ?? false,
+    in_container: deps.inContainer ?? false,
     phone_app: phoneAppPayload(readPhoneApp(deps.phoneAppDir)),
   });
 
@@ -594,7 +594,8 @@ export function createApp(deps: AppDeps) {
   });
 
   handle(routes.setBackups, async ({ c, body }) => {
-    if (!canManage(c)) return onlyOnThePc(c);
+    // The folder is one on the server's own PC, so it's picked there. A container has only the one.
+    if (!(deps.inContainer ? canManage(c) : onThePc(c))) return onlyOnThePc(c);
     if (!deps.backups) throw new Error("This server has no backups");
     const refusal = await deps.backups.setUp(body, now);
     if (refusal === null) return deps.backups.status();
@@ -721,7 +722,7 @@ export function createApp(deps: AppDeps) {
   handle(routes.getCalendar, () => google.status());
 
   handle(routes.putCalendarClient, ({ c, body }) => {
-    if (!canManage(c)) return onlyOnThePc(c);
+    if (!canManage(c)) return onlyOnAPc(c);
     if (!google.enterClient({ clientId: body.client_id, clientSecret: body.client_secret })) {
       return fail(c, 409, "client_in_use", "This server's Google client can't be changed now");
     }

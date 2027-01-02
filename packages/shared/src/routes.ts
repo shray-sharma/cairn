@@ -276,7 +276,7 @@ export const routes = {
     method: "put",
     path: "/api/backups",
     summary:
-      "Sets backups up, or moves them to another folder. Only for a device that can manage the server (403). 409 if the folder has backups with another key.",
+      "Sets backups up, or moves them to another folder. Only on the server's own PC, or for one in a container on any PC (403). 409 if the folder has backups with another key.",
     auth: true,
     body: BackupsInput,
     response: Backups,
@@ -718,7 +718,7 @@ export const routes = {
     method: "put",
     path: "/api/calendar/client",
     summary:
-      "Enter the Google client to sign in with, if the server came without one. Only on the server's own PC, and not while a calendar is connected.",
+      "Enter the Google client to sign in with, if the server came without one. Only for a device that can manage the server (403), and not while a calendar is connected.",
     auth: true,
     body: CalendarClient,
     response: CalendarStatus,

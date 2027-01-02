@@ -26,7 +26,9 @@ function pages() {
   return dir;
 }
 
-function setup(options: { anyPcManages?: boolean; webDir?: string } = {}) {
+type Options = { inContainer?: boolean; webDir?: string };
+
+function setup(options: Options = {}) {
   const { db } = testConnection();
   const app = createApp({
     db,
@@ -80,7 +82,7 @@ function setup(options: { anyPcManages?: boolean; webDir?: string } = {}) {
 const errorOf = async (res: Response) => ErrorResponse.parse(await res.json()).error;
 
 /** What a connected browser there hears about the server. */
-async function serverInfo(options: { anyPcManages?: boolean }, origin: string, env?: object) {
+async function serverInfo(options: Options, origin: string, env?: object) {
   const { ask, connect } = setup(options).browser(origin);
   await connect();
   const res = await ask("/api/server", "GET", undefined, {}, env);
@@ -226,10 +228,9 @@ describe("a browser's cookie", () => {
   });
 
   it("lets a browser do what a connected PC may", async () => {
-    // In a container any PC may. Otherwise only the one the server is on.
-    const any = { can_manage: true, in_container: true };
-    expect(await serverInfo({ anyPcManages: true }, HOME)).toMatchObject(any);
-    expect(await serverInfo({}, HOME)).toMatchObject({ can_manage: false, in_container: false });
+    expect(await serverInfo({}, HOME)).toMatchObject({ can_manage: true, in_container: false });
+    const container = { can_manage: true, in_container: true };
+    expect(await serverInfo({ inContainer: true }, HOME)).toMatchObject(container);
     const here = { incoming: { socket: { remoteAddress: "127.0.0.1" } } };
     expect(await serverInfo({}, LOCAL, here)).toMatchObject({ can_manage: true });
   });

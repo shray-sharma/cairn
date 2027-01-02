@@ -400,8 +400,7 @@ describe("google calendar", () => {
     const { call, saved } = await setup();
     const body = { client_id: "x.apps.googleusercontent.com", client_secret: "y" };
     expect((await call("PUT", "/api/calendar/client", body)).status).toBe(409);
-    // From another PC there's nothing to enter at all.
-    expect((await call("PUT", "/api/calendar/client", body, "192.168.1.30")).status).toBe(403);
+    expect((await call("PUT", "/api/calendar/client", body, "192.168.1.30")).status).toBe(409);
     expect(saved).toEqual([]);
   });
 

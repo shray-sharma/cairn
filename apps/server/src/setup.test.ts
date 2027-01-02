@@ -61,8 +61,8 @@ const answers: SetupRequest = {
   ],
 };
 
-async function canManage(anyPcManages: boolean, kind: "desktop" | "phone", env: object) {
-  const { db, app } = await setup({ anyPcManages });
+async function canManage(kind: "desktop" | "phone", env: object) {
+  const { db, app } = await setup();
   const paired = await app.request("/api/pair", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -85,19 +85,18 @@ describe("GET /api/server", () => {
       set_up: false,
       extras: { calendar: false, voice: false, key_points: false, unpack: false },
       calendar_available: false,
-      can_manage: false,
+      can_manage: true,
       in_container: false,
       phone_app: null,
     });
   });
 
-  it("says who may set the server up: its own PC, or in a container any PC", async () => {
+  it("says who may set the server up: any PC, but no phone", async () => {
     const itself = { incoming: { socket: { remoteAddress: "127.0.0.1" } } };
     const elsewhere = { incoming: { socket: { remoteAddress: "192.168.1.30" } } };
-    expect(await canManage(false, "desktop", itself)).toBe(true);
-    expect(await canManage(false, "desktop", elsewhere)).toBe(false);
-    expect(await canManage(true, "desktop", elsewhere)).toBe(true);
-    expect(await canManage(true, "phone", elsewhere)).toBe(false);
+    expect(await canManage("desktop", itself)).toBe(true);
+    expect(await canManage("desktop", elsewhere)).toBe(true);
+    expect(await canManage("phone", elsewhere)).toBe(false);
   });
 
   it("goes by the computer's own name", async () => {

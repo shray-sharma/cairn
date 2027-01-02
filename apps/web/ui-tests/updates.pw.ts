@@ -243,6 +243,21 @@ test.describe("a server on another machine", () => {
     await expect(line(page)).toContainText(NEWS);
   });
 
+  test("is no news for one on a Windows PC, which is updated there", async ({
+    page,
+    open,
+    api,
+  }) => {
+    api.miniPc();
+    api.server = { ...api.server, version: "1.6.0" };
+    await open("", { ...ON_ANOTHER_PC, updates: APP });
+    await toPage(page, "Server");
+    await expect(page.getByText("Cairn 1.6.0")).toBeVisible();
+    await expect(page.getByText("Update to")).toHaveCount(0);
+    await button(page, "Back").click();
+    await expect(line(page)).toHaveCount(0);
+  });
+
   test("is no news where someone else looks after it", async ({ page, open, api }) => {
     api.server = { ...api.server, version: "1.6.0", can_manage: false };
     await open("", { ...ON_ANOTHER_PC, updates: APP });

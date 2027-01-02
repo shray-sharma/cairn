@@ -18,7 +18,7 @@ const certificate = loadCertificate(dir, new Date());
 rmSync(dir, { recursive: true, force: true });
 
 const { db } = testConnection();
-const app = createApp({ db, log: silentLog, corsOrigins: [], anyPcManages: true });
+const app = createApp({ db, log: silentLog, corsOrigins: [] });
 const home = serveHomeNetwork({
   fetch: app.fetch,
   port: 0,

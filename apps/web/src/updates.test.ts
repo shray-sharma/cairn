@@ -47,6 +47,9 @@ describe("serverUpdate", () => {
     // From before it said so: that's a Windows PC, which updates itself.
     expect(serverUpdate(elsewhere, server({ can_manage: undefined }), "1.7.0")).toBeNull();
     expect(serverUpdate(pairing("http://127.0.0.1:4180"), server({}), "1.7.0")).toBeNull();
+    // On a Windows PC that lets any PC manage it: it's updated there.
+    expect(serverUpdate(elsewhere, server({ in_container: true }), "1.7.0")).toBe("1.7.0");
+    expect(serverUpdate(elsewhere, server({ in_container: false }), "1.7.0")).toBeNull();
   });
 
   it("is nothing until both versions are known", () => {

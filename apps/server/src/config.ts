@@ -29,11 +29,8 @@ export type Config = {
   homeAddress: string | undefined;
   /** The name that devices show; the computer's own by default. */
   name: string | undefined;
-  /**
-   * Any connected PC may set the server up: add phones, backups, the address for away from home and
-   * the Google client. For a server without a screen (deploy/docker). Otherwise only its own PC.
-   */
-  anyPcManages: boolean;
+  /** It runs in a container (deploy/docker), which is updated there and has one folder for backups. */
+  inContainer: boolean;
   /**
    * The only folder backups can go to, and what it's called outside of the container; without it,
    * any folder on this machine.
@@ -158,7 +155,7 @@ export function loadConfig(
     homeOnDemand: env.CAIRN_HOME_ON_DEMAND === "1",
     homeAddress: parseAddress("CAIRN_ADDRESS", env.CAIRN_ADDRESS),
     name: env.CAIRN_NAME?.trim().slice(0, 64) || undefined,
-    anyPcManages: env.CAIRN_ANY_PC_MANAGES === "1",
+    inContainer: env.CAIRN_IN_CONTAINER === "1",
     backupFolder: backupDir
       ? { folder: backupDir, name: env.CAIRN_BACKUP_NAME?.trim() || backupDir }
       : undefined,

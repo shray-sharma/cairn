@@ -1242,6 +1242,10 @@ export class MockApi {
     this.setBackups({ only_folder, folder: state === "off" ? null : only_folder.folder });
     this.toType = { address: "192.168.1.50", code: "K7QM-4XRT-9GHP" };
   }
+  /** The server is on another Windows PC. */
+  miniPc(): void {
+    this.server = { ...this.server, name: "MINI-PC", can_manage: true, in_container: false };
+  }
   newServer({ setUp = false, google = false } = {}): void {
     this.server = {
       ...this.server,
